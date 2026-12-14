@@ -1,0 +1,167 @@
+<?php
+/**
+ * Acceso a los ajustes del plugin.
+ *
+ * @package BlogIAGemini
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Ajustes guardados en la opción `bia_settings`.
+ */
+class BIA_Settings {
+
+	const OPTION = 'bia_settings';
+
+	/**
+	 * Valores por defecto.
+	 *
+	 * @return array
+	 */
+	public static function defaults() {
+		return array(
+			'enabled'            => 0,
+			'api_key'            => '',
+			'text_model'         => 'gemini-3.8-flash',
+			'image_model'        => 'gemini-3.1-flash-image',
+			'site_niche'         => '',
+			'topics'             => '',
+			'topic_mode'         => 'rotate',
+			'keywords'           => '',
+			'audience'           => '',
+			'tone'               => 'cercano y profesional',
+			'language'           => 'español de España',
+			'word_count'         => 1200,
+			'extra_instructions' => '',
+			'posts_per_day'      => 1,
+			'run_time'           => '08:00',
+			'post_status'        => 'pending',
+			'author_id'          => 0,
+			'default_category'   => 0,
+			'allow_new_category' => 1,
+			'max_tags'           => 6,
+			'generate_image'     => 1,
+			'image_style'        => 'Fotografía realista de alta calidad, luz natural, estilo editorial, sin texto ni marcas de agua.',
+			'image_aspect'       => '16:9',
+			'review_email'       => '',
+			'link_expiry_days'   => 7,
+			'seo_meta_fallback'  => 1,
+			'add_faq'            => 1,
+		);
+	}
+
+	/**
+	 * Devuelve todos los ajustes mezclados con los valores por defecto.
+	 *
+	 * @return array
+	 */
+	public static function all() {
+		$saved = get_option( self::OPTION, array() );
+		if ( ! is_array( $saved ) ) {
+			$saved = array();
+		}
+		return wp_parse_args( $saved, self::defaults() );
+	}
+
+	/**
+	 * Devuelve un ajuste.
+	 *
+	 * @param string $key Clave.
+	 * @return mixed
+	 */
+	public static function get( $key ) {
+		$all = self::all();
+		return isset( $all[ $key ] ) ? $all[ $key ] : null;
+	}
+
+	/**
+	 * Clave de API: la constante BIA_GEMINI_API_KEY de wp-config.php tiene prioridad.
+	 *
+	 * @return string
+	 */
+	public static function api_key() {
+		if ( defined( 'BIA_GEMINI_API_KEY' ) && BIA_GEMINI_API_KEY ) {
+			return (string) BIA_GEMINI_API_KEY;
+		}
+		return (string) self::get( 'api_key' );
+	}
+
+	/**
+	 * Email que recibe las entradas para revisar.
+	 *
+	 * @return string
+	 */
+	public static function review_email() {
+		$email = (string) self::get( 'review_email' );
+		return is_email( $email ) ? $email : get_option( 'admin_email' );
+	}
+
+	/**
+	 * Lista de temas (uno por línea).
+	 *
+	 * @return string[]
+	 */
+	public static function topics() {
+		$lines = preg_split( '/\r\n|\r|\n/', (string) self::get( 'topics' ) );
+		return array_values( array_filter( array_map( 'trim', $lines ) ) );
+	}
+
+	/**
+	 * Sanea los datos enviados desde la página de ajustes.
+	 *
+	 * @param array $input Datos enviados.
+	 * @return array
+	 */
+	public static function sanitize( $input ) {
+		$d   = self::defaults();
+		$old = self::all();
+		$in  = is_array( $input ) ? $input : array();
+		$out = array();
+
+		$out['enabled'] = empty( $in['enabled'] ) ? 0 : 1;
+
+		// Si el campo de la clave llega vacío se conserva la clave anterior.
+		$key            = isset( $in['api_key'] ) ? trim( sanitize_text_field( wp_unslash( $in['api_key'] ) ) ) : '';
+		$out['api_key'] = '' === $key ? $old['api_key'] : $key;
+		if ( ! empty( $in['api_key_clear'] ) ) {
+			$out['api_key'] = '';
+		}
+
+		$model_re           = '/^[a-z0-9.\-]+$/';
+		$text_model         = isset( $in['text_model'] ) ? strtolower( trim( sanitize_text_field( $in['text_model'] ) ) ) : '';
+		$image_model        = isset( $in['image_model'] ) ? strtolower( trim( sanitize_text_field( $in['image_model'] ) ) ) : '';
+		$out['text_model']  = preg_match( $model_re, $text_model ) ? $text_model : $d['text_model'];
+		$out['image_model'] = preg_match( $model_re, $image_model ) ? $image_model : $d['image_model'];
+
+		foreach ( array( 'site_niche', 'topics', 'keywords', 'audience', 'extra_instructions', 'image_style' ) as $k ) {
+			$out[ $k ] = isset( $in[ $k ] ) ? sanitize_textarea_field( wp_unslash( $in[ $k ] ) ) : '';
+		}
+		foreach ( array( 'tone', 'language' ) as $k ) {
+			$out[ $k ] = isset( $in[ $k ] ) && '' !== trim( $in[ $k ] ) ? sanitize_text_field( wp_unslash( $in[ $k ] ) ) : $d[ $k ];
+		}
+
+		$out['topic_mode']    = isset( $in['topic_mode'] ) && in_array( $in['topic_mode'], array( 'rotate', 'random', 'ai' ), true ) ? $in['topic_mode'] : 'rotate';
+		$out['word_count']    = isset( $in['word_count'] ) ? min( 4000, max( 300, absint( $in['word_count'] ) ) ) : $d['word_count'];
+		$out['posts_per_day'] = isset( $in['posts_per_day'] ) ? min( 5, max( 1, absint( $in['posts_per_day'] ) ) ) : 1;
+
+		$time            = isset( $in['run_time'] ) ? sanitize_text_field( $in['run_time'] ) : '';
+		$out['run_time'] = preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $time ) ? $time : $d['run_time'];
+
+		$out['post_status']        = isset( $in['post_status'] ) && 'draft' === $in['post_status'] ? 'draft' : 'pending';
+		$out['author_id']          = isset( $in['author_id'] ) ? absint( $in['author_id'] ) : 0;
+		$out['default_category']   = isset( $in['default_category'] ) ? absint( $in['default_category'] ) : 0;
+		$out['allow_new_category'] = empty( $in['allow_new_category'] ) ? 0 : 1;
+		$out['max_tags']           = isset( $in['max_tags'] ) ? min( 15, absint( $in['max_tags'] ) ) : $d['max_tags'];
+		$out['generate_image']     = empty( $in['generate_image'] ) ? 0 : 1;
+		$out['image_aspect']       = isset( $in['image_aspect'] ) && in_array( $in['image_aspect'], array( '16:9', '4:3', '3:2', '1:1' ), true ) ? $in['image_aspect'] : '16:9';
+		$out['review_email']       = isset( $in['review_email'] ) && is_email( $in['review_email'] ) ? sanitize_email( $in['review_email'] ) : '';
+		$out['link_expiry_days']   = isset( $in['link_expiry_days'] ) ? min( 60, max( 1, absint( $in['link_expiry_days'] ) ) ) : 7;
+		$out['seo_meta_fallback']  = empty( $in['seo_meta_fallback'] ) ? 0 : 1;
+		$out['add_faq']            = empty( $in['add_faq'] ) ? 0 : 1;
+
+		return $out;
+	}
+}

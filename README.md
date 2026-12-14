@@ -1,0 +1,42 @@
+# Blog IA con Gemini (plugin de WordPress)
+
+Plugin que genera cada día entradas de blog optimizadas para SEO con **Google Gemini**, crea una **imagen destacada realista** con el modelo de imagen de Gemini (Nano Banana) y te envía cada entrada por **email** para revisarla. Al pulsar **Aprobar y publicar** en el email, la entrada se publica sola.
+
+## Qué hace
+
+1. **WP-Cron** lanza la generación cada día a la hora que elijas (zona horaria de tu WordPress), de 1 a 5 entradas al día.
+2. **Gemini** escribe el artículo según tu temática, temas, palabras clave, público, tono, idioma y extensión. No repite temas ya tratados y añade enlaces internos a entradas publicadas.
+3. **SEO**: título SEO (≤60 car.), meta descripción (140-155 car.), slug corto, palabra clave principal y secundarias, estructura H2/H3, sección de preguntas frecuentes opcional, categoría y etiquetas, imagen con texto alternativo.
+   - Se guarda en **Yoast SEO**, **Rank Math** y **SEOPress** (el que tengas activo).
+   - Si no tienes ninguno, el plugin añade su propio `<title>`, meta descripción y etiquetas Open Graph.
+4. **Imagen**: fotografía realista generada con IA, guardada en la Biblioteca de medios, con nombre de archivo SEO, título, pie y `alt`, y asignada como imagen destacada.
+5. La entrada se guarda como **Pendiente** (o Borrador) y se envía un **email HTML** al administrador con la vista previa completa, los datos SEO y tres botones: **Aprobar y publicar**, **Editar en WordPress** y **Descartar**.
+
+## Seguridad del enlace de aprobación
+
+- Token aleatorio de un solo uso por entrada; en la base de datos solo se guarda su HMAC.
+- Caduca a los N días (configurable, 7 por defecto).
+- Abrir el enlace solo muestra una página de confirmación; publicar exige pulsar un botón (POST con nonce). Así los antivirus del correo que abren enlaces no pueden publicar nada.
+- Si publicas o borras la entrada desde el escritorio, el enlace deja de funcionar.
+
+## Instalación
+
+1. Copia la carpeta `blog-ia-gemini` en `wp-content/plugins/` (o comprímela en un `.zip` y súbela en *Plugins > Añadir nuevo > Subir plugin*).
+2. Activa el plugin.
+3. Ve a **Ajustes > Blog IA Gemini**:
+   - Pega tu clave de API de [Google AI Studio](https://aistudio.google.com/apikey). (Opcional y más seguro: ponla en `wp-config.php` con `define( 'BIA_GEMINI_API_KEY', 'tu-clave' );`.)
+   - Pulsa **Probar conexión**.
+   - Rellena la temática, los temas, el tono, etc., y marca **Activar generación diaria**.
+4. Pulsa **Generar una entrada ahora** para probarlo sin esperar al día siguiente.
+
+### Recomendaciones
+
+- **Correo**: muchos hostings no entregan bien los emails de WordPress. Instala un plugin SMTP (WP Mail SMTP, FluentSMTP…) para que lleguen los emails de revisión.
+- **Cron real**: WP-Cron solo se ejecuta cuando alguien visita la web. Para que la hora sea exacta, añade en tu hosting un cron cada 5-15 minutos a `https://tuweb.com/wp-cron.php?doing_wp_cron` y define `DISABLE_WP_CRON` a `true`.
+- **Modelos**: por defecto `gemini-3.8-flash` para texto y `gemini-3.1-flash-image` (Nano Banana 2) para imagen. Puedes cambiarlos en los ajustes; consulta la [lista de modelos](https://ai.google.dev/gemini-api/docs/models). Generar imágenes requiere una clave con facturación activada en Google AI Studio.
+
+## Para desarrolladores
+
+- Filtro `bia_gemini_api_base` para cambiar la URL base de la API (por defecto `https://generativelanguage.googleapis.com/v1beta`).
+- Filtro `bia_gemini_timeout` (segundos, 180 por defecto).
+- El cliente prueba primero la salida estructurada actual (`generationConfig.responseFormat`) y, si la API la rechaza con un 400, reintenta con `responseMimeType`/`responseJsonSchema` y, por último, con el prompt solo.
