@@ -26,7 +26,8 @@ Plugin que genera cada día entradas de blog optimizadas para SEO con **Google G
 3. Ve a **Ajustes > Blog IA Gemini**:
    - Pega tu clave de API de [Google AI Studio](https://aistudio.google.com/apikey). (Opcional y más seguro: ponla en `wp-config.php` con `define( 'BIA_GEMINI_API_KEY', 'tu-clave' );`.)
    - Pulsa **Probar conexión**.
-   - Rellena la temática, los temas, el tono, etc., y marca **Activar generación diaria**.
+   - Pulsa **Leer la web y rellenar**: Gemini lee la portada y las páginas principales (y las páginas de este WordPress) y rellena temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Revisa y cambia lo que quieras (hay un enlace para deshacer).
+   - Marca **Activar generación diaria** y guarda.
 4. Pulsa **Generar una entrada ahora** para probarlo sin esperar al día siguiente.
 
 ### Recomendaciones

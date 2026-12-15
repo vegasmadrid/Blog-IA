@@ -25,6 +25,8 @@ class BIA_Admin {
 		add_action( 'admin_post_bia_generate_now', array( __CLASS__, 'generate_now' ) );
 		add_action( 'admin_post_bia_test_connection', array( __CLASS__, 'test_connection' ) );
 		add_action( 'admin_post_bia_resend_email', array( __CLASS__, 'resend_email' ) );
+		add_action( 'admin_post_bia_autofill', array( __CLASS__, 'autofill' ) );
+		add_action( 'admin_post_bia_autofill_undo', array( __CLASS__, 'autofill_undo' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( BIA_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
@@ -115,6 +117,50 @@ class BIA_Admin {
 	}
 
 	/**
+	 * Botón "Autocompletar con IA": lee la web y rellena los ajustes de contenido.
+	 */
+	public static function autofill() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'No tienes permisos.', 'blog-ia-gemini' ) );
+		}
+		check_admin_referer( 'bia_autofill' );
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		$url       = isset( $_POST['bia_site_url'] ) ? esc_url_raw( wp_unslash( $_POST['bia_site_url'] ) ) : '';
+		$suggested = BIA_Site_Analyzer::suggest( $url );
+		if ( is_wp_error( $suggested ) ) {
+			self::back( 'error', $suggested->get_error_message() );
+		}
+		if ( ! $suggested ) {
+			self::back( 'error', __( 'Gemini no devolvió ninguna sugerencia.', 'blog-ia-gemini' ) );
+		}
+		// Copia de seguridad de los valores actuales para poder deshacer.
+		$current = BIA_Settings::all();
+		update_option( 'bia_settings_backup', array_intersect_key( $current, $suggested ), false );
+		BIA_Site_Analyzer::apply( $suggested );
+		BIA_Logger::log( 'info', 'Ajustes de contenido rellenados automáticamente a partir de ' . ( $url ? $url : home_url( '/' ) ) . '.' );
+		self::back( 'success', __( 'He leído la web y he rellenado temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Revísalos, cámbialos si quieres y pulsa "Guardar ajustes".', 'blog-ia-gemini' ) );
+	}
+
+	/**
+	 * Deshacer el autocompletado.
+	 */
+	public static function autofill_undo() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'No tienes permisos.', 'blog-ia-gemini' ) );
+		}
+		check_admin_referer( 'bia_autofill_undo' );
+		$backup = get_option( 'bia_settings_backup' );
+		if ( ! is_array( $backup ) || ! $backup ) {
+			self::back( 'error', __( 'No hay nada que deshacer.', 'blog-ia-gemini' ) );
+		}
+		update_option( BIA_Settings::OPTION, array_merge( BIA_Settings::all(), $backup ) );
+		delete_option( 'bia_settings_backup' );
+		self::back( 'success', __( 'Se han recuperado los valores anteriores.', 'blog-ia-gemini' ) );
+	}
+
+	/**
 	 * Reenviar el email de revisión de una entrada.
 	 */
 	public static function resend_email() {
@@ -166,6 +212,24 @@ class BIA_Admin {
 				</p>
 				<?php if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) : ?>
 					<p><?php esc_html_e( 'DISABLE_WP_CRON está activo: asegúrate de tener un cron real del servidor llamando a wp-cron.php.', 'blog-ia-gemini' ); ?></p>
+				<?php endif; ?>
+			</div>
+
+			<div class="card" style="max-width:none;margin:15px 0 5px">
+				<h2 style="margin-top:0"><?php esc_html_e( 'Autocompletar con IA a partir de la web', 'blog-ia-gemini' ); ?></h2>
+				<p><?php esc_html_e( 'Gemini lee la portada y las páginas principales de la web y rellena temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Después puedes cambiar lo que quieras.', 'blog-ia-gemini' ); ?></p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="if(!confirm('<?php echo esc_js( __( 'Se sustituirán los valores actuales de esos campos (podrás deshacerlo). ¿Continuar?', 'blog-ia-gemini' ) ); ?>')){return false;}this.querySelector('[type=submit]').disabled=true;this.querySelector('.spinner').classList.add('is-active');">
+					<input type="hidden" name="action" value="bia_autofill" />
+					<?php wp_nonce_field( 'bia_autofill' ); ?>
+					<input type="url" name="bia_site_url" class="regular-text" value="<?php echo esc_attr( home_url( '/' ) ); ?>" />
+					<?php submit_button( __( 'Leer la web y rellenar', 'blog-ia-gemini' ), 'secondary', 'submit', false ); ?>
+					<span class="spinner" style="float:none"></span>
+					<?php if ( get_option( 'bia_settings_backup' ) ) : ?>
+						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=bia_autofill_undo' ), 'bia_autofill_undo' ) ); ?>"><?php esc_html_e( 'Deshacer el último autocompletado', 'blog-ia-gemini' ); ?></a>
+					<?php endif; ?>
+				</form>
+				<?php if ( '' === BIA_Settings::api_key() ) : ?>
+					<p class="description"><?php esc_html_e( 'Primero guarda la clave de API de Gemini más abajo.', 'blog-ia-gemini' ); ?></p>
 				<?php endif; ?>
 			</div>
 

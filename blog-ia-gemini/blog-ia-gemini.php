@@ -28,6 +28,7 @@ require_once BIA_DIR . 'includes/class-bia-gemini-client.php';
 require_once BIA_DIR . 'includes/class-bia-seo.php';
 require_once BIA_DIR . 'includes/class-bia-image.php';
 require_once BIA_DIR . 'includes/class-bia-generator.php';
+require_once BIA_DIR . 'includes/class-bia-site-analyzer.php';
 require_once BIA_DIR . 'includes/class-bia-review.php';
 require_once BIA_DIR . 'includes/class-bia-cron.php';
 require_once BIA_DIR . 'includes/class-bia-admin.php';
