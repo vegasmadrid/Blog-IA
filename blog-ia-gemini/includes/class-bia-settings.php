@@ -44,6 +44,9 @@ class BIA_Settings {
 			'allow_new_category' => 1,
 			'max_tags'           => 6,
 			'generate_image'     => 1,
+			'stock_images'       => 1,
+			'pexels_api_key'     => '',
+			'stock_credit'       => 1,
 			'image_style'        => 'Fotografía realista de alta calidad, luz natural, estilo editorial, sin texto ni marcas de agua.',
 			'image_aspect'       => '16:9',
 			'review_email'       => '',
@@ -87,6 +90,18 @@ class BIA_Settings {
 			return (string) BIA_GEMINI_API_KEY;
 		}
 		return (string) self::get( 'api_key' );
+	}
+
+	/**
+	 * Clave de Pexels: la constante BIA_PEXELS_API_KEY de wp-config.php tiene prioridad.
+	 *
+	 * @return string
+	 */
+	public static function pexels_key() {
+		if ( defined( 'BIA_PEXELS_API_KEY' ) && BIA_PEXELS_API_KEY ) {
+			return (string) BIA_PEXELS_API_KEY;
+		}
+		return (string) self::get( 'pexels_api_key' );
 	}
 
 	/**
@@ -156,6 +171,13 @@ class BIA_Settings {
 		$out['allow_new_category'] = empty( $in['allow_new_category'] ) ? 0 : 1;
 		$out['max_tags']           = isset( $in['max_tags'] ) ? min( 15, absint( $in['max_tags'] ) ) : $d['max_tags'];
 		$out['generate_image']     = empty( $in['generate_image'] ) ? 0 : 1;
+		$out['stock_images']       = empty( $in['stock_images'] ) ? 0 : 1;
+		$out['stock_credit']       = empty( $in['stock_credit'] ) ? 0 : 1;
+		$pexels                    = isset( $in['pexels_api_key'] ) ? trim( sanitize_text_field( wp_unslash( $in['pexels_api_key'] ) ) ) : '';
+		$out['pexels_api_key']     = '' === $pexels ? $old['pexels_api_key'] : $pexels;
+		if ( ! empty( $in['pexels_api_key_clear'] ) ) {
+			$out['pexels_api_key'] = '';
+		}
 		$out['image_aspect']       = isset( $in['image_aspect'] ) && in_array( $in['image_aspect'], array( '16:9', '4:3', '3:2', '1:1' ), true ) ? $in['image_aspect'] : '16:9';
 		$out['review_email']       = isset( $in['review_email'] ) && is_email( $in['review_email'] ) ? sanitize_email( $in['review_email'] ) : '';
 		$out['link_expiry_days']   = isset( $in['link_expiry_days'] ) ? min( 60, max( 1, absint( $in['link_expiry_days'] ) ) ) : 7;

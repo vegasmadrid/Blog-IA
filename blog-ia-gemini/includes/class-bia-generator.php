@@ -81,15 +81,7 @@ class BIA_Generator {
 		BIA_SEO::save( $post_id, $article );
 		update_post_meta( $post_id, '_bia_topic', $topic );
 
-		$image_note = '';
-		if ( $settings['generate_image'] ) {
-			$image = BIA_Image::create_featured( $client, $post_id, $article );
-			if ( is_wp_error( $image ) ) {
-				/* translators: %s: mensaje de error. */
-				$image_note = sprintf( __( 'No se pudo generar la imagen: %s', 'blog-ia-gemini' ), $image->get_error_message() );
-				BIA_Logger::log( 'error', $image_note );
-			}
-		}
+		$image_note = self::featured_image( $client, $post_id, $article, $settings );
 
 		$sent = BIA_Review::send_review_email( $post_id, $image_note );
 
@@ -105,6 +97,51 @@ class BIA_Generator {
 		);
 
 		return $post_id;
+	}
+
+	/**
+	 * Imagen destacada: IA de Gemini, o foto gratuita de Pexels si la IA está
+	 * desactivada o falla (por ejemplo, sin facturación activada).
+	 *
+	 * @param BIA_Gemini_Client $client   Cliente.
+	 * @param int               $post_id  Entrada.
+	 * @param array             $article  Artículo.
+	 * @param array             $settings Ajustes.
+	 * @return string Aviso para el email (vacío si todo fue bien).
+	 */
+	private static function featured_image( BIA_Gemini_Client $client, $post_id, array $article, array $settings ) {
+		$notes     = array();
+		$use_stock = $settings['stock_images'] && '' !== BIA_Settings::pexels_key();
+
+		if ( $settings['generate_image'] ) {
+			$image = BIA_Image::create_featured( $client, $post_id, $article );
+			if ( ! is_wp_error( $image ) ) {
+				return '';
+			}
+			/* translators: %s: mensaje de error. */
+			$notes[] = sprintf( __( 'No se pudo generar la imagen con IA: %s', 'blog-ia-gemini' ), rtrim( $image->get_error_message(), '.' ) . '.' );
+		}
+
+		if ( $use_stock ) {
+			$image = BIA_Image::create_from_stock( $post_id, $article );
+			if ( ! is_wp_error( $image ) ) {
+				if ( $notes ) {
+					$notes[] = __( 'Se ha usado una foto gratuita de Pexels en su lugar.', 'blog-ia-gemini' );
+					BIA_Logger::log( 'error', implode( ' ', $notes ) );
+				}
+				return implode( ' ', $notes );
+			}
+			/* translators: %s: mensaje de error. */
+			$notes[] = sprintf( __( 'No se pudo obtener una foto gratuita: %s', 'blog-ia-gemini' ), rtrim( $image->get_error_message(), '.' ) . '.' );
+		} elseif ( $settings['stock_images'] ) {
+			$notes[] = __( 'Las fotos gratuitas están activadas pero falta la clave de API de Pexels.', 'blog-ia-gemini' );
+		}
+
+		if ( $notes ) {
+			$notes[] = __( 'Añade la imagen destacada a mano antes de publicar.', 'blog-ia-gemini' );
+			BIA_Logger::log( 'error', implode( ' ', $notes ) );
+		}
+		return implode( ' ', $notes );
 	}
 
 	/**
@@ -203,6 +240,7 @@ class BIA_Generator {
 		$lines[] = '- category: una categoría general y breve para el artículo.';
 		$lines[] = '- tags: entre 3 y ' . max( 3, (int) $s['max_tags'] ) . ' etiquetas relevantes y breves.';
 		$lines[] = '- image_prompt: descripción detallada EN INGLÉS de una fotografía realista que ilustre el artículo (escena, sujeto, encuadre, luz, objetivo de cámara). Sin texto en la imagen.';
+		$lines[] = '- image_search_query: 2-4 palabras EN INGLÉS para buscar una foto de stock que ilustre el artículo (conceptos visuales concretos, por ejemplo "children reading classroom").';
 		$lines[] = '- image_alt: texto alternativo descriptivo (máx. 125 caracteres) en el idioma del artículo, incluyendo la palabra clave principal de forma natural.';
 		$lines[] = '- image_title y image_caption: título y pie de foto breves en el idioma del artículo.';
 		if ( $s['extra_instructions'] ) {
@@ -238,11 +276,12 @@ class BIA_Generator {
 				'category'           => $string,
 				'tags'               => $list,
 				'image_prompt'       => $string,
+				'image_search_query' => $string,
 				'image_alt'          => $string,
 				'image_title'        => $string,
 				'image_caption'      => $string,
 			),
-			'required'   => array( 'title', 'seo_title', 'meta_description', 'slug', 'focus_keyword', 'secondary_keywords', 'excerpt', 'content_html', 'category', 'tags', 'image_prompt', 'image_alt', 'image_title', 'image_caption' ),
+			'required'   => array( 'title', 'seo_title', 'meta_description', 'slug', 'focus_keyword', 'secondary_keywords', 'excerpt', 'content_html', 'category', 'tags', 'image_prompt', 'image_search_query', 'image_alt', 'image_title', 'image_caption' ),
 		);
 	}
 
@@ -253,7 +292,7 @@ class BIA_Generator {
 	 * @return array
 	 */
 	public static function normalize( array $a ) {
-		$keys = array( 'title', 'seo_title', 'meta_description', 'slug', 'focus_keyword', 'excerpt', 'content_html', 'category', 'image_prompt', 'image_alt', 'image_title', 'image_caption' );
+		$keys = array( 'title', 'seo_title', 'meta_description', 'slug', 'focus_keyword', 'excerpt', 'content_html', 'category', 'image_prompt', 'image_search_query', 'image_alt', 'image_title', 'image_caption' );
 		foreach ( $keys as $k ) {
 			$a[ $k ] = isset( $a[ $k ] ) && is_scalar( $a[ $k ] ) ? trim( (string) $a[ $k ] ) : '';
 		}

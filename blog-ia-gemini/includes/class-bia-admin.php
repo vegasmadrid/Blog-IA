@@ -395,7 +395,28 @@ class BIA_Admin {
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Generar imagen', 'blog-ia-gemini' ); ?></th>
-						<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[generate_image]" value="1" <?php checked( $s['generate_image'] ); ?> /> <?php esc_html_e( 'Crear una imagen realista con IA y usarla como imagen destacada (con texto alternativo SEO)', 'blog-ia-gemini' ); ?></label></td>
+						<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[generate_image]" value="1" <?php checked( $s['generate_image'] ); ?> /> <?php esc_html_e( 'Crear una imagen realista con IA y usarla como imagen destacada (con texto alternativo SEO)', 'blog-ia-gemini' ); ?></label><p class="description"><?php esc_html_e( 'Requiere tener la facturación activada en Google AI Studio (cuesta unos céntimos por imagen).', 'blog-ia-gemini' ); ?></p></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Fotos gratuitas', 'blog-ia-gemini' ); ?></th>
+						<td>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[stock_images]" value="1" <?php checked( $s['stock_images'] ); ?> /> <?php esc_html_e( 'Si la imagen con IA está desactivada o falla, usar una foto gratuita de Pexels', 'blog-ia-gemini' ); ?></label><br />
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[stock_credit]" value="1" <?php checked( $s['stock_credit'] ); ?> /> <?php esc_html_e( 'Añadir al final de la entrada el crédito "Foto de … en Pexels" (Pexels lo pide)', 'blog-ia-gemini' ); ?></label>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="bia_pexels_key"><?php esc_html_e( 'Clave de API de Pexels', 'blog-ia-gemini' ); ?></label></th>
+						<td>
+							<?php if ( defined( 'BIA_PEXELS_API_KEY' ) && BIA_PEXELS_API_KEY ) : ?>
+								<p><?php esc_html_e( 'Se está usando la constante BIA_PEXELS_API_KEY definida en wp-config.php.', 'blog-ia-gemini' ); ?></p>
+							<?php else : ?>
+								<input type="password" id="bia_pexels_key" class="regular-text" name="<?php echo esc_attr( $name ); ?>[pexels_api_key]" value="" autocomplete="new-password" placeholder="<?php echo $s['pexels_api_key'] ? esc_attr__( '•••••••• (guardada, déjala vacía para conservarla)', 'blog-ia-gemini' ) : ''; ?>" />
+								<?php if ( $s['pexels_api_key'] ) : ?>
+									<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[pexels_api_key_clear]" value="1" /> <?php esc_html_e( 'Borrar clave', 'blog-ia-gemini' ); ?></label>
+								<?php endif; ?>
+								<p class="description"><?php echo wp_kses_post( __( 'Gratis: créala en <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a> (200 búsquedas por hora).', 'blog-ia-gemini' ) ); ?></p>
+							<?php endif; ?>
+						</td>
 					</tr>
 					<tr>
 						<th scope="row"><label for="bia_image_style"><?php esc_html_e( 'Estilo de imagen', 'blog-ia-gemini' ); ?></label></th>

@@ -10,6 +10,8 @@ Plugin que genera cada día entradas de blog optimizadas para SEO con **Google G
    - Se guarda en **Yoast SEO**, **Rank Math** y **SEOPress** (el que tengas activo).
    - Si no tienes ninguno, el plugin añade su propio `<title>`, meta descripción y etiquetas Open Graph.
 4. **Imagen**: fotografía realista generada con IA, guardada en la Biblioteca de medios, con nombre de archivo SEO, título, pie y `alt`, y asignada como imagen destacada.
+   - **Sin coste**: si la imagen con IA está desactivada (o falla, por ejemplo por no tener facturación en Google), el plugin busca una **foto gratuita en [Pexels](https://www.pexels.com/api/)** con una búsqueda que propone Gemini, no repite fotos ya usadas y añade el crédito "Foto de … en Pexels". Solo necesitas una clave gratuita de Pexels (o la constante `BIA_PEXELS_API_KEY`).
+   - No se usa Unsplash porque sus normas de API obligan a enlazar las imágenes desde sus servidores en vez de guardarlas en la Biblioteca de medios.
 5. La entrada se guarda como **Pendiente** (o Borrador) y se envía un **email HTML** al administrador con la vista previa completa, los datos SEO y tres botones: **Aprobar y publicar**, **Editar en WordPress** y **Descartar**.
 
 ## Seguridad del enlace de aprobación
@@ -34,7 +36,7 @@ Plugin que genera cada día entradas de blog optimizadas para SEO con **Google G
 
 - **Correo**: muchos hostings no entregan bien los emails de WordPress. Instala un plugin SMTP (WP Mail SMTP, FluentSMTP…) para que lleguen los emails de revisión.
 - **Cron real**: WP-Cron solo se ejecuta cuando alguien visita la web. Para que la hora sea exacta, añade en tu hosting un cron cada 5-15 minutos a `https://tuweb.com/wp-cron.php?doing_wp_cron` y define `DISABLE_WP_CRON` a `true`.
-- **Modelos**: por defecto `gemini-3.8-flash` para texto y `gemini-3.1-flash-image` (Nano Banana 2) para imagen. Puedes cambiarlos en los ajustes; consulta la [lista de modelos](https://ai.google.dev/gemini-api/docs/models). Generar imágenes requiere una clave con facturación activada en Google AI Studio.
+- **Modelos**: por defecto `gemini-3.8-flash` para texto y `gemini-3.1-flash-image` (Nano Banana 2) para imagen. Puedes cambiarlos en los ajustes; consulta la [lista de modelos](https://ai.google.dev/gemini-api/docs/models). Generar imágenes con IA requiere una clave con facturación activada en Google AI Studio; el texto funciona con el nivel gratuito.
 
 ## Para desarrolladores
 
