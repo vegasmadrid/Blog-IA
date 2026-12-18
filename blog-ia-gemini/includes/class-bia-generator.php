@@ -100,7 +100,7 @@ class BIA_Generator {
 	}
 
 	/**
-	 * Imagen destacada: IA de Gemini, o foto gratuita de Pexels si la IA está
+	 * Imagen destacada: IA de Gemini, o foto gratuita (Pixabay, Openverse o Pexels) si la IA está
 	 * desactivada o falla (por ejemplo, sin facturación activada).
 	 *
 	 * @param BIA_Gemini_Client $client   Cliente.
@@ -111,7 +111,7 @@ class BIA_Generator {
 	 */
 	private static function featured_image( BIA_Gemini_Client $client, $post_id, array $article, array $settings ) {
 		$notes     = array();
-		$use_stock = $settings['stock_images'] && '' !== BIA_Settings::pexels_key();
+		$use_stock = $settings['stock_images'] && BIA_Image::stock_providers();
 
 		if ( $settings['generate_image'] ) {
 			$image = BIA_Image::create_featured( $client, $post_id, $article );
@@ -126,7 +126,7 @@ class BIA_Generator {
 			$image = BIA_Image::create_from_stock( $post_id, $article );
 			if ( ! is_wp_error( $image ) ) {
 				if ( $notes ) {
-					$notes[] = __( 'Se ha usado una foto gratuita de Pexels en su lugar.', 'blog-ia-gemini' );
+					$notes[] = __( 'Se ha usado una foto gratuita en su lugar.', 'blog-ia-gemini' );
 					BIA_Logger::log( 'error', implode( ' ', $notes ) );
 				}
 				return implode( ' ', $notes );
@@ -134,7 +134,7 @@ class BIA_Generator {
 			/* translators: %s: mensaje de error. */
 			$notes[] = sprintf( __( 'No se pudo obtener una foto gratuita: %s', 'blog-ia-gemini' ), rtrim( $image->get_error_message(), '.' ) . '.' );
 		} elseif ( $settings['stock_images'] ) {
-			$notes[] = __( 'Las fotos gratuitas están activadas pero falta la clave de API de Pexels.', 'blog-ia-gemini' );
+			$notes[] = __( 'Las fotos gratuitas están activadas pero no hay ningún banco configurado (añade la clave de Pixabay o activa Openverse).', 'blog-ia-gemini' );
 		}
 
 		if ( $notes ) {

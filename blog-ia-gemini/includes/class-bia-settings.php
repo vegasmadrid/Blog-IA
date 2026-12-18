@@ -45,6 +45,8 @@ class BIA_Settings {
 			'max_tags'           => 6,
 			'generate_image'     => 1,
 			'stock_images'       => 1,
+			'pixabay_api_key'    => '',
+			'use_openverse'      => 1,
 			'pexels_api_key'     => '',
 			'stock_credit'       => 1,
 			'image_style'        => 'Fotografía realista de alta calidad, luz natural, estilo editorial, sin texto ni marcas de agua.',
@@ -90,6 +92,18 @@ class BIA_Settings {
 			return (string) BIA_GEMINI_API_KEY;
 		}
 		return (string) self::get( 'api_key' );
+	}
+
+	/**
+	 * Clave de Pixabay: la constante BIA_PIXABAY_API_KEY de wp-config.php tiene prioridad.
+	 *
+	 * @return string
+	 */
+	public static function pixabay_key() {
+		if ( defined( 'BIA_PIXABAY_API_KEY' ) && BIA_PIXABAY_API_KEY ) {
+			return (string) BIA_PIXABAY_API_KEY;
+		}
+		return (string) self::get( 'pixabay_api_key' );
 	}
 
 	/**
@@ -173,6 +187,12 @@ class BIA_Settings {
 		$out['generate_image']     = empty( $in['generate_image'] ) ? 0 : 1;
 		$out['stock_images']       = empty( $in['stock_images'] ) ? 0 : 1;
 		$out['stock_credit']       = empty( $in['stock_credit'] ) ? 0 : 1;
+		$out['use_openverse']      = empty( $in['use_openverse'] ) ? 0 : 1;
+		$pixabay                   = isset( $in['pixabay_api_key'] ) ? trim( sanitize_text_field( wp_unslash( $in['pixabay_api_key'] ) ) ) : '';
+		$out['pixabay_api_key']    = '' === $pixabay ? $old['pixabay_api_key'] : $pixabay;
+		if ( ! empty( $in['pixabay_api_key_clear'] ) ) {
+			$out['pixabay_api_key'] = '';
+		}
 		$pexels                    = isset( $in['pexels_api_key'] ) ? trim( sanitize_text_field( wp_unslash( $in['pexels_api_key'] ) ) ) : '';
 		$out['pexels_api_key']     = '' === $pexels ? $old['pexels_api_key'] : $pexels;
 		if ( ! empty( $in['pexels_api_key_clear'] ) ) {

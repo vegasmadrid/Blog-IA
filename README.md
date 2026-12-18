@@ -10,7 +10,10 @@ Plugin que genera cada día entradas de blog optimizadas para SEO con **Google G
    - Se guarda en **Yoast SEO**, **Rank Math** y **SEOPress** (el que tengas activo).
    - Si no tienes ninguno, el plugin añade su propio `<title>`, meta descripción y etiquetas Open Graph.
 4. **Imagen**: fotografía realista generada con IA, guardada en la Biblioteca de medios, con nombre de archivo SEO, título, pie y `alt`, y asignada como imagen destacada.
-   - **Sin coste**: si la imagen con IA está desactivada (o falla, por ejemplo por no tener facturación en Google), el plugin busca una **foto gratuita en [Pexels](https://www.pexels.com/api/)** con una búsqueda que propone Gemini, no repite fotos ya usadas y añade el crédito "Foto de … en Pexels". Solo necesitas una clave gratuita de Pexels (o la constante `BIA_PEXELS_API_KEY`).
+   - **Sin coste**: si la imagen con IA está desactivada (o falla, por ejemplo por no tener facturación en Google), el plugin busca una **foto gratuita** con una búsqueda que propone Gemini y no repite fotos ya usadas. Orden de búsqueda (solo los configurados; si uno falla o no encuentra nada, prueba el siguiente):
+     1. **[Pixabay](https://pixabay.com/api/docs/)** (recomendado): clave gratuita, fotos sin obligación de atribución. Constante opcional `BIA_PIXABAY_API_KEY`.
+     2. **[Openverse](https://openverse.org/)**: sin clave. Solo licencias Creative Commons que permiten uso comercial y modificación; añade siempre el crédito con autor y licencia.
+     3. **Pexels**: solo si ya tienes clave (Pexels ha pausado la emisión de claves nuevas). Constante opcional `BIA_PEXELS_API_KEY`.
    - No se usa Unsplash porque sus normas de API obligan a enlazar las imágenes desde sus servidores en vez de guardarlas en la Biblioteca de medios.
 5. La entrada se guarda como **Pendiente** (o Borrador) y se envía un **email HTML** al administrador con la vista previa completa, los datos SEO y tres botones: **Aprobar y publicar**, **Editar en WordPress** y **Descartar**.
 

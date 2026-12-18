@@ -40,127 +40,216 @@ class BIA_Image {
 	}
 
 	/**
-	 * Busca una foto gratuita en Pexels y la asigna como imagen destacada.
+	 * Proveedores de fotos gratuitas activos, en orden de preferencia.
 	 *
-	 * Pexels permite descargar y usar sus fotos gratis, también con fines
-	 * comerciales; pide mencionar al autor y a Pexels.
+	 * @return string[]
+	 */
+	public static function stock_providers() {
+		$providers = array();
+		if ( '' !== BIA_Settings::pixabay_key() ) {
+			$providers[] = 'pixabay';
+		}
+		if ( BIA_Settings::get( 'use_openverse' ) ) {
+			$providers[] = 'openverse';
+		}
+		if ( '' !== BIA_Settings::pexels_key() ) {
+			$providers[] = 'pexels';
+		}
+		return $providers;
+	}
+
+	/**
+	 * Busca una foto gratuita (Pixabay, Openverse o Pexels, por ese orden)
+	 * y la asigna como imagen destacada con el crédito correspondiente.
 	 *
 	 * @param int   $post_id Entrada.
 	 * @param array $article Datos generados (image_search_query, image_alt, slug…).
 	 * @return int|WP_Error ID del adjunto.
 	 */
 	public static function create_from_stock( $post_id, array $article ) {
-		$key = BIA_Settings::pexels_key();
-		if ( '' === $key ) {
-			return new WP_Error( 'bia_no_pexels', __( 'Falta la clave de API de Pexels para usar fotos gratuitas.', 'blog-ia-gemini' ) );
+		$providers = self::stock_providers();
+		if ( ! $providers ) {
+			return new WP_Error( 'bia_no_stock_provider', __( 'No hay ningún banco de fotos gratuitas configurado (añade la clave de Pixabay o activa Openverse).', 'blog-ia-gemini' ) );
 		}
 
-		$queries = array_filter(
-			array(
-				isset( $article['image_search_query'] ) ? $article['image_search_query'] : '',
-				isset( $article['focus_keyword'] ) ? $article['focus_keyword'] : '',
-				isset( $article['category'] ) ? $article['category'] : '',
+		$queries = array_values(
+			array_unique(
+				array_filter(
+					array(
+						isset( $article['image_search_query'] ) ? $article['image_search_query'] : '',
+						isset( $article['focus_keyword'] ) ? $article['focus_keyword'] : '',
+						isset( $article['category'] ) ? $article['category'] : '',
+					)
+				)
 			)
 		);
 
-		$photo = null;
-		foreach ( $queries as $query ) {
-			$photo = self::pexels_pick( $key, $query );
-			if ( is_wp_error( $photo ) ) {
-				return $photo;
+		$errors = array();
+		foreach ( $providers as $provider ) {
+			foreach ( $queries as $query ) {
+				$photo = self::search( $provider, $query );
+				if ( is_wp_error( $photo ) ) {
+					$errors[] = $photo->get_error_message();
+					continue 2; // Error del proveedor: pasa al siguiente.
+				}
+				if ( ! $photo ) {
+					continue;
+				}
+				$attachment_id = self::save_stock_photo( $post_id, $article, $photo );
+				if ( ! is_wp_error( $attachment_id ) ) {
+					if ( $errors ) {
+						BIA_Logger::log( 'error', implode( ' ', array_unique( $errors ) ) . ' ' . __( 'Se usó el siguiente banco de fotos.', 'blog-ia-gemini' ) );
+					}
+					return $attachment_id;
+				}
+				$errors[] = $attachment_id->get_error_message();
 			}
-			if ( $photo ) {
-				break;
-			}
-		}
-		if ( ! $photo ) {
-			return new WP_Error( 'bia_no_stock', __( 'No se encontró ninguna foto adecuada en Pexels.', 'blog-ia-gemini' ) );
 		}
 
-		$src      = ! empty( $photo['src']['large2x'] ) ? $photo['src']['large2x'] : ( ! empty( $photo['src']['large'] ) ? $photo['src']['large'] : $photo['src']['original'] );
-		$response = wp_safe_remote_get( $src, array( 'timeout' => 60 ) );
-		if ( is_wp_error( $response ) ) {
-			return $response;
+		$message = __( 'No se encontró ninguna foto gratuita adecuada.', 'blog-ia-gemini' );
+		if ( $errors ) {
+			$message .= ' ' . implode( ' ', array_unique( $errors ) );
 		}
-		if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-			return new WP_Error( 'bia_stock_download', __( 'No se pudo descargar la foto de Pexels.', 'blog-ia-gemini' ) );
-		}
-		$mime = strtok( (string) wp_remote_retrieve_header( $response, 'content-type' ), ';' );
-
-		$name = isset( $photo['photographer'] ) ? sanitize_text_field( $photo['photographer'] ) : '';
-		/* translators: %s: nombre del fotógrafo. */
-		$article['image_caption'] = sprintf( __( 'Foto de %s en Pexels', 'blog-ia-gemini' ), $name );
-
-		$attachment_id = self::save_attachment( $post_id, wp_remote_retrieve_body( $response ), $mime ? $mime : 'image/jpeg', $article );
-		if ( is_wp_error( $attachment_id ) ) {
-			return $attachment_id;
-		}
-
-		update_post_meta( $attachment_id, '_bia_stock_source', 'pexels' );
-		update_post_meta( $attachment_id, '_bia_stock_id', (int) $photo['id'] );
-		update_post_meta( $attachment_id, '_bia_stock_url', esc_url_raw( $photo['url'] ) );
-
-		$used   = (array) get_option( 'bia_used_stock', array() );
-		$used[] = (int) $photo['id'];
-		update_option( 'bia_used_stock', array_slice( array_unique( $used ), -300 ), false );
-
-		if ( BIA_Settings::get( 'stock_credit' ) ) {
-			$credit = sprintf(
-				/* translators: 1: enlace al fotógrafo, 2: enlace a Pexels. */
-				__( 'Foto de %1$s en %2$s', 'blog-ia-gemini' ),
-				'<a href="' . esc_url( isset( $photo['photographer_url'] ) ? $photo['photographer_url'] : $photo['url'] ) . '" rel="nofollow noopener" target="_blank">' . esc_html( $name ) . '</a>',
-				'<a href="' . esc_url( $photo['url'] ) . '" rel="nofollow noopener" target="_blank">Pexels</a>'
-			);
-			$post = get_post( $post_id );
-			// Se guarda directamente para que los filtros de contenido no quiten los atributos del enlace.
-			global $wpdb;
-			$wpdb->update( $wpdb->posts, array( 'post_content' => $post->post_content . "\n<p class=\"bia-photo-credit\"><small>" . $credit . '</small></p>' ), array( 'ID' => $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			clean_post_cache( $post_id );
-		}
-
-		return $attachment_id;
+		return new WP_Error( 'bia_no_stock', $message );
 	}
 
 	/**
-	 * Busca en Pexels y elige una foto horizontal que no se haya usado antes.
+	 * Busca en un proveedor y devuelve una foto no usada, normalizada.
 	 *
-	 * @param string $key   Clave de API.
-	 * @param string $query Búsqueda.
+	 * @param string $provider pixabay|openverse|pexels.
+	 * @param string $query    Búsqueda en inglés.
 	 * @return array|null|WP_Error
 	 */
-	private static function pexels_pick( $key, $query ) {
-		$url      = add_query_arg(
-			array(
-				'query'       => rawurlencode( $query ),
-				'orientation' => 'landscape',
-				'per_page'    => 30,
-			),
-			'https://api.pexels.com/v1/search'
+	private static function search( $provider, $query ) {
+		switch ( $provider ) {
+			case 'pixabay':
+				$url     = add_query_arg(
+					array(
+						'key'         => rawurlencode( BIA_Settings::pixabay_key() ),
+						'q'           => rawurlencode( function_exists( 'mb_substr' ) ? mb_substr( $query, 0, 100 ) : substr( $query, 0, 100 ) ),
+						'lang'        => 'en',
+						'image_type'  => 'photo',
+						'orientation' => 'horizontal',
+						'safesearch'  => 'true',
+						'min_width'   => 1200,
+						'per_page'    => 30,
+					),
+					'https://pixabay.com/api/'
+				);
+				$headers = array();
+				break;
+			case 'openverse':
+				$url     = add_query_arg(
+					array(
+						'q'            => rawurlencode( $query ),
+						'license_type' => 'commercial,modification',
+						'category'     => 'photograph',
+						'aspect_ratio' => 'wide',
+						'size'         => 'large',
+						'mature'       => 'false',
+						'page_size'    => 20,
+					),
+					'https://api.openverse.org/v1/images/'
+				);
+				$headers = array();
+				break;
+			default:
+				$url     = add_query_arg(
+					array(
+						'query'       => rawurlencode( $query ),
+						'orientation' => 'landscape',
+						'per_page'    => 30,
+					),
+					'https://api.pexels.com/v1/search'
+				);
+				$headers = array( 'Authorization' => BIA_Settings::pexels_key() );
+		}
+
+		$labels   = array(
+			'pixabay'   => 'Pixabay',
+			'openverse' => 'Openverse',
+			'pexels'    => 'Pexels',
 		);
+		$label    = $labels[ $provider ];
 		$response = wp_remote_get(
 			$url,
 			array(
-				'timeout' => 20,
-				'headers' => array( 'Authorization' => $key ),
+				'timeout'    => 20,
+				'headers'    => $headers,
+				'user-agent' => 'BlogIAGemini/' . BIA_VERSION . ' (WordPress plugin)',
 			)
 		);
 		if ( is_wp_error( $response ) ) {
-			return $response;
+			/* translators: 1: proveedor, 2: error. */
+			return new WP_Error( 'bia_stock_http', sprintf( __( '%1$s: %2$s', 'blog-ia-gemini' ), $label, $response->get_error_message() ) );
 		}
 		$code = (int) wp_remote_retrieve_response_code( $response );
-		if ( 401 === $code || 403 === $code ) {
-			return new WP_Error( 'bia_pexels_auth', __( 'La clave de API de Pexels no es válida.', 'blog-ia-gemini' ) );
+		if ( 401 === $code || 403 === $code || ( 'pixabay' === $provider && 400 === $code && false !== stripos( wp_remote_retrieve_body( $response ), 'key' ) ) ) {
+			/* translators: %s: proveedor. */
+			return new WP_Error( 'bia_stock_auth', sprintf( __( 'La clave de API de %s no es válida.', 'blog-ia-gemini' ), $label ) );
 		}
 		if ( 200 !== $code ) {
-			/* translators: %d: código HTTP. */
-			return new WP_Error( 'bia_pexels', sprintf( __( 'Error de Pexels (HTTP %d).', 'blog-ia-gemini' ), $code ) );
+			/* translators: 1: proveedor, 2: código HTTP. */
+			return new WP_Error( 'bia_stock_http', sprintf( __( 'Error de %1$s (HTTP %2$d).', 'blog-ia-gemini' ), $label, $code ) );
 		}
+
 		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
-		$photos = isset( $data['photos'] ) && is_array( $data['photos'] ) ? $data['photos'] : array();
-		$used   = array_map( 'intval', (array) get_option( 'bia_used_stock', array() ) );
-		$fresh  = array();
+		$photos = array();
+		if ( 'pixabay' === $provider && ! empty( $data['hits'] ) ) {
+			foreach ( $data['hits'] as $h ) {
+				if ( empty( $h['id'] ) || empty( $h['largeImageURL'] ) ) {
+					continue;
+				}
+				$photos[] = array(
+					'id'         => (string) $h['id'],
+					'download'   => $h['largeImageURL'],
+					'page_url'   => isset( $h['pageURL'] ) ? $h['pageURL'] : 'https://pixabay.com/',
+					'author'     => isset( $h['user'] ) ? $h['user'] : '',
+					'author_url' => isset( $h['user'], $h['user_id'] ) ? 'https://pixabay.com/users/' . rawurlencode( $h['user'] ) . '-' . (int) $h['user_id'] . '/' : '',
+					'title'      => '',
+					'license'    => '',
+				);
+			}
+		} elseif ( 'openverse' === $provider && ! empty( $data['results'] ) ) {
+			foreach ( $data['results'] as $r ) {
+				if ( empty( $r['id'] ) || empty( $r['url'] ) ) {
+					continue;
+				}
+				$license  = isset( $r['license'] ) ? strtolower( $r['license'] ) : '';
+				$photos[] = array(
+					'id'          => (string) $r['id'],
+					'download'    => $r['url'],
+					'page_url'    => ! empty( $r['foreign_landing_url'] ) ? $r['foreign_landing_url'] : 'https://openverse.org/image/' . rawurlencode( $r['id'] ),
+					'author'      => isset( $r['creator'] ) ? $r['creator'] : '',
+					'author_url'  => isset( $r['creator_url'] ) ? $r['creator_url'] : '',
+					'title'       => isset( $r['title'] ) ? $r['title'] : '',
+					'license'     => in_array( $license, array( 'cc0', 'pdm' ), true ) ? strtoupper( $license ) : trim( 'CC ' . strtoupper( $license ) . ' ' . ( isset( $r['license_version'] ) ? $r['license_version'] : '' ) ),
+					'license_url' => isset( $r['license_url'] ) ? $r['license_url'] : '',
+				);
+			}
+		} elseif ( 'pexels' === $provider && ! empty( $data['photos'] ) ) {
+			foreach ( $data['photos'] as $p ) {
+				if ( empty( $p['id'] ) || empty( $p['src'] ) ) {
+					continue;
+				}
+				$photos[] = array(
+					'id'         => (string) $p['id'],
+					'download'   => ! empty( $p['src']['large2x'] ) ? $p['src']['large2x'] : ( ! empty( $p['src']['large'] ) ? $p['src']['large'] : $p['src']['original'] ),
+					'page_url'   => isset( $p['url'] ) ? $p['url'] : 'https://www.pexels.com/',
+					'author'     => isset( $p['photographer'] ) ? $p['photographer'] : '',
+					'author_url' => isset( $p['photographer_url'] ) ? $p['photographer_url'] : '',
+					'title'      => '',
+					'license'    => '',
+				);
+			}
+		}
+
+		$used  = array_map( 'strval', (array) get_option( 'bia_used_stock', array() ) );
+		$fresh = array();
 		foreach ( $photos as $photo ) {
-			if ( isset( $photo['id'], $photo['url'], $photo['src'] ) && ! in_array( (int) $photo['id'], $used, true ) ) {
+			$photo['provider'] = $provider;
+			$photo['label']    = $label;
+			if ( ! in_array( $provider . ':' . $photo['id'], $used, true ) ) {
 				$fresh[] = $photo;
 			}
 		}
@@ -170,6 +259,98 @@ class BIA_Image {
 		// Elige al azar entre los 5 resultados más relevantes para variar.
 		$top = array_slice( $fresh, 0, 5 );
 		return $top[ array_rand( $top ) ];
+	}
+
+	/**
+	 * Descarga la foto elegida, la guarda y añade el crédito.
+	 *
+	 * @param int   $post_id Entrada.
+	 * @param array $article Artículo.
+	 * @param array $photo   Foto normalizada.
+	 * @return int|WP_Error
+	 */
+	private static function save_stock_photo( $post_id, array $article, array $photo ) {
+		$response = wp_safe_remote_get(
+			$photo['download'],
+			array(
+				'timeout'    => 60,
+				'user-agent' => 'BlogIAGemini/' . BIA_VERSION . ' (WordPress plugin)',
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			/* translators: %s: proveedor. */
+			return new WP_Error( 'bia_stock_download', sprintf( __( 'No se pudo descargar la foto de %s.', 'blog-ia-gemini' ), $photo['label'] ) );
+		}
+		$mime = strtok( (string) wp_remote_retrieve_header( $response, 'content-type' ), ';' );
+
+		$author = sanitize_text_field( $photo['author'] );
+		$plain  = self::credit( $photo, false );
+
+		$article['image_caption'] = $plain;
+		$attachment_id            = self::save_attachment( $post_id, wp_remote_retrieve_body( $response ), $mime ? $mime : 'image/jpeg', $article );
+		if ( is_wp_error( $attachment_id ) ) {
+			return $attachment_id;
+		}
+
+		update_post_meta( $attachment_id, '_bia_stock_source', $photo['provider'] );
+		update_post_meta( $attachment_id, '_bia_stock_id', sanitize_text_field( $photo['id'] ) );
+		update_post_meta( $attachment_id, '_bia_stock_url', esc_url_raw( $photo['page_url'] ) );
+		update_post_meta( $attachment_id, '_bia_stock_author', $author );
+		if ( $photo['license'] ) {
+			update_post_meta( $attachment_id, '_bia_stock_license', sanitize_text_field( $photo['license'] ) );
+		}
+
+		$used   = (array) get_option( 'bia_used_stock', array() );
+		$used[] = $photo['provider'] . ':' . $photo['id'];
+		update_option( 'bia_used_stock', array_slice( array_values( array_unique( array_map( 'strval', $used ) ) ), -300 ), false );
+
+		// Las licencias Creative Commons (Openverse) obligan a citar autor y licencia.
+		if ( BIA_Settings::get( 'stock_credit' ) || 'openverse' === $photo['provider'] ) {
+			$post = get_post( $post_id );
+			// Se guarda directamente para que los filtros de contenido no quiten los atributos del enlace.
+			global $wpdb;
+			$wpdb->update( $wpdb->posts, array( 'post_content' => $post->post_content . "\n<p class=\"bia-photo-credit\"><small>" . self::credit( $photo, true ) . '</small></p>' ), array( 'ID' => $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			clean_post_cache( $post_id );
+		}
+
+		return $attachment_id;
+	}
+
+	/**
+	 * Texto de crédito de la foto.
+	 *
+	 * @param array $photo Foto normalizada.
+	 * @param bool  $html  Con enlaces.
+	 * @return string
+	 */
+	private static function credit( array $photo, $html ) {
+		$link = static function ( $url, $text ) use ( $html ) {
+			$text = esc_html( $text );
+			return $html && $url ? '<a href="' . esc_url( $url ) . '" rel="nofollow noopener" target="_blank">' . $text . '</a>' : $text;
+		};
+
+		$author = '' !== trim( (string) $photo['author'] ) ? $photo['author'] : __( 'autor desconocido', 'blog-ia-gemini' );
+
+		if ( 'openverse' === $photo['provider'] ) {
+			$title = '' !== trim( (string) $photo['title'] ) ? '«' . $photo['title'] . '»' : __( 'Foto', 'blog-ia-gemini' );
+			return sprintf(
+				/* translators: 1: título, 2: autor, 3: licencia. */
+				__( '%1$s de %2$s, con licencia %3$s', 'blog-ia-gemini' ),
+				$link( $photo['page_url'], $title ),
+				$link( $photo['author_url'], $author ),
+				$link( isset( $photo['license_url'] ) ? $photo['license_url'] : '', $photo['license'] )
+			);
+		}
+
+		return sprintf(
+			/* translators: 1: autor, 2: banco de imágenes. */
+			__( 'Foto de %1$s en %2$s', 'blog-ia-gemini' ),
+			$link( $photo['author_url'], $author ),
+			$link( $photo['page_url'], $photo['label'] )
+		);
 	}
 
 	/**

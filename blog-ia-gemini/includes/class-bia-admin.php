@@ -400,8 +400,30 @@ class BIA_Admin {
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Fotos gratuitas', 'blog-ia-gemini' ); ?></th>
 						<td>
-							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[stock_images]" value="1" <?php checked( $s['stock_images'] ); ?> /> <?php esc_html_e( 'Si la imagen con IA está desactivada o falla, usar una foto gratuita de Pexels', 'blog-ia-gemini' ); ?></label><br />
-							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[stock_credit]" value="1" <?php checked( $s['stock_credit'] ); ?> /> <?php esc_html_e( 'Añadir al final de la entrada el crédito "Foto de … en Pexels" (Pexels lo pide)', 'blog-ia-gemini' ); ?></label>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[stock_images]" value="1" <?php checked( $s['stock_images'] ); ?> /> <?php esc_html_e( 'Si la imagen con IA está desactivada o falla, usar una foto gratuita de un banco de imágenes', 'blog-ia-gemini' ); ?></label><br />
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[stock_credit]" value="1" <?php checked( $s['stock_credit'] ); ?> /> <?php esc_html_e( 'Añadir al final de la entrada el crédito "Foto de … en …" (en Openverse se añade siempre porque la licencia lo exige)', 'blog-ia-gemini' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Orden de búsqueda: Pixabay → Openverse → Pexels. Se usan solo los que estén configurados; si uno falla o no encuentra nada, se prueba el siguiente.', 'blog-ia-gemini' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="bia_pixabay_key"><?php esc_html_e( 'Clave de API de Pixabay', 'blog-ia-gemini' ); ?></label></th>
+						<td>
+							<?php if ( defined( 'BIA_PIXABAY_API_KEY' ) && BIA_PIXABAY_API_KEY ) : ?>
+								<p><?php esc_html_e( 'Se está usando la constante BIA_PIXABAY_API_KEY definida en wp-config.php.', 'blog-ia-gemini' ); ?></p>
+							<?php else : ?>
+								<input type="password" id="bia_pixabay_key" class="regular-text" name="<?php echo esc_attr( $name ); ?>[pixabay_api_key]" value="" autocomplete="new-password" placeholder="<?php echo $s['pixabay_api_key'] ? esc_attr__( '•••••••• (guardada, déjala vacía para conservarla)', 'blog-ia-gemini' ) : ''; ?>" />
+								<?php if ( $s['pixabay_api_key'] ) : ?>
+									<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[pixabay_api_key_clear]" value="1" /> <?php esc_html_e( 'Borrar clave', 'blog-ia-gemini' ); ?></label>
+								<?php endif; ?>
+								<p class="description"><?php echo wp_kses_post( __( 'Recomendado. Gratis: crea una cuenta en Pixabay y copia tu clave desde <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">pixabay.com/api/docs</a>. Fotos libres de uso sin obligación de atribución.', 'blog-ia-gemini' ) ); ?></p>
+							<?php endif; ?>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Openverse', 'blog-ia-gemini' ); ?></th>
+						<td>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[use_openverse]" value="1" <?php checked( $s['use_openverse'] ); ?> /> <?php esc_html_e( 'Usar Openverse (no necesita clave)', 'blog-ia-gemini' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Buscador de fotos con licencias Creative Commons de WordPress.org. Solo se usan licencias que permiten uso comercial y modificación, y se añade siempre el crédito con autor y licencia. Tiene un límite diario de búsquedas sin registrarse.', 'blog-ia-gemini' ); ?></p>
 						</td>
 					</tr>
 					<tr>
@@ -414,7 +436,7 @@ class BIA_Admin {
 								<?php if ( $s['pexels_api_key'] ) : ?>
 									<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[pexels_api_key_clear]" value="1" /> <?php esc_html_e( 'Borrar clave', 'blog-ia-gemini' ); ?></label>
 								<?php endif; ?>
-								<p class="description"><?php echo wp_kses_post( __( 'Gratis: créala en <a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a> (200 búsquedas por hora).', 'blog-ia-gemini' ) ); ?></p>
+								<p class="description"><?php esc_html_e( 'Opcional. Solo si ya tienes una clave (Pexels ha pausado la emisión de claves nuevas).', 'blog-ia-gemini' ); ?></p>
 							<?php endif; ?>
 						</td>
 					</tr>
