@@ -26,9 +26,9 @@ class BIA_Site_Analyzer {
 	 * @return array|WP_Error
 	 */
 	public static function suggest( $url = '' ) {
-		$api_key = BIA_Settings::api_key();
-		if ( '' === $api_key ) {
-			return new WP_Error( 'bia_no_key', __( 'Guarda primero la clave de API de Gemini.', 'blog-ia-gemini' ) );
+		if ( '' === BIA_AI::key() ) {
+			/* translators: %s: proveedor de IA. */
+			return new WP_Error( 'bia_no_key', sprintf( __( 'Guarda primero la clave de API de %s.', 'blog-ia-gemini' ), BIA_AI::label() ) );
 		}
 
 		$url  = '' !== trim( $url ) ? esc_url_raw( trim( $url ) ) : home_url( '/' );
@@ -37,9 +37,7 @@ class BIA_Site_Analyzer {
 			return $text;
 		}
 
-		$client = new BIA_Gemini_Client( $api_key );
-		$data   = $client->generate_json(
-			BIA_Settings::get( 'text_model' ),
+		$data = BIA_AI::generate_json(
 			'Eres un consultor experto en marketing de contenidos y SEO. Analizas el contenido de una web y defines la estrategia editorial de su blog. Respondes solo con JSON válido según el esquema.',
 			self::prompt( $url, $text ),
 			self::schema()

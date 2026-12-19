@@ -50,16 +50,16 @@ class BIA_Generator {
 	 */
 	private static function generate( $forced_topic ) {
 		$settings = BIA_Settings::all();
-		$api_key  = BIA_Settings::api_key();
-		if ( '' === $api_key ) {
-			return new WP_Error( 'bia_no_key', __( 'Configura la clave de API de Gemini en Ajustes > Blog IA Gemini.', 'blog-ia-gemini' ) );
+		if ( '' === BIA_AI::key() ) {
+			/* translators: %s: proveedor de IA. */
+			return new WP_Error( 'bia_no_key', sprintf( __( 'Configura la clave de API de %s en Ajustes > Blog IA Gemini.', 'blog-ia-gemini' ), BIA_AI::label() ) );
 		}
 
-		$client = new BIA_Gemini_Client( $api_key );
+		// El cliente de Gemini se usa para las imágenes con IA (aunque el texto lo genere otro proveedor).
+		$client = new BIA_Gemini_Client( BIA_Settings::api_key() );
 		$topic  = '' !== trim( $forced_topic ) ? sanitize_text_field( $forced_topic ) : self::pick_topic( $settings );
 
-		$article = $client->generate_json(
-			$settings['text_model'],
+		$article = BIA_AI::generate_json(
 			self::system_prompt( $settings ),
 			self::user_prompt( $settings, $topic ),
 			self::schema()

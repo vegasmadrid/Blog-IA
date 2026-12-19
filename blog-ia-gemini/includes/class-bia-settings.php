@@ -24,6 +24,9 @@ class BIA_Settings {
 	public static function defaults() {
 		return array(
 			'enabled'            => 0,
+			'text_provider'      => 'gemini',
+			'provider_keys'      => array(),
+			'provider_models'    => array(),
 			'api_key'            => '',
 			'text_model'         => 'gemini-3.8-flash',
 			'image_model'        => 'gemini-3.1-flash-image',
@@ -157,6 +160,32 @@ class BIA_Settings {
 		$out['api_key'] = '' === $key ? $old['api_key'] : $key;
 		if ( ! empty( $in['api_key_clear'] ) ) {
 			$out['api_key'] = '';
+		}
+
+		$providers            = BIA_AI::providers();
+		$out['text_provider'] = isset( $in['text_provider'] ) && isset( $providers[ $in['text_provider'] ] ) ? $in['text_provider'] : 'gemini';
+		$out['provider_keys'] = array();
+		$out['provider_models'] = array();
+		$old_keys             = is_array( $old['provider_keys'] ) ? $old['provider_keys'] : array();
+		$in_keys              = isset( $in['provider_keys'] ) && is_array( $in['provider_keys'] ) ? $in['provider_keys'] : array();
+		$in_clear             = isset( $in['provider_keys_clear'] ) && is_array( $in['provider_keys_clear'] ) ? $in['provider_keys_clear'] : array();
+		$in_models            = isset( $in['provider_models'] ) && is_array( $in['provider_models'] ) ? $in['provider_models'] : array();
+		foreach ( array_keys( $providers ) as $p ) {
+			if ( 'gemini' === $p ) {
+				continue;
+			}
+			$k = isset( $in_keys[ $p ] ) ? trim( sanitize_text_field( wp_unslash( $in_keys[ $p ] ) ) ) : '';
+			$k = '' === $k && isset( $old_keys[ $p ] ) ? $old_keys[ $p ] : $k;
+			if ( ! empty( $in_clear[ $p ] ) ) {
+				$k = '';
+			}
+			if ( '' !== $k ) {
+				$out['provider_keys'][ $p ] = $k;
+			}
+			$m = isset( $in_models[ $p ] ) ? trim( sanitize_text_field( wp_unslash( $in_models[ $p ] ) ) ) : '';
+			if ( '' !== $m && preg_match( '#^[A-Za-z0-9._:/@\-]+$#', $m ) ) {
+				$out['provider_models'][ $p ] = $m;
+			}
 		}
 
 		$model_re           = '/^[a-z0-9.\-]+$/';

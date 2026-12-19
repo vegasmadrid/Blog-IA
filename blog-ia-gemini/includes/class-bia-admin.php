@@ -107,13 +107,12 @@ class BIA_Admin {
 			wp_die( esc_html__( 'No tienes permisos.', 'blog-ia-gemini' ) );
 		}
 		check_admin_referer( 'bia_test_connection' );
-		$client = new BIA_Gemini_Client( BIA_Settings::api_key() );
-		$result = $client->test( BIA_Settings::get( 'text_model' ) );
+		$result = BIA_AI::test();
 		if ( is_wp_error( $result ) ) {
 			self::back( 'error', $result->get_error_message() );
 		}
-		/* translators: %s: modelo. */
-		self::back( 'success', sprintf( __( 'Conexión correcta con Gemini (%s).', 'blog-ia-gemini' ), BIA_Settings::get( 'text_model' ) ) );
+		/* translators: 1: proveedor, 2: modelo. */
+		self::back( 'success', sprintf( __( 'Conexión correcta con %1$s (%2$s).', 'blog-ia-gemini' ), BIA_AI::label(), BIA_AI::model() ) );
 	}
 
 	/**
@@ -207,6 +206,7 @@ class BIA_Admin {
 						esc_html_e( 'Generación automática desactivada.', 'blog-ia-gemini' );
 					}
 					?>
+					&nbsp;|&nbsp; <strong><?php esc_html_e( 'IA:', 'blog-ia-gemini' ); ?></strong> <?php echo esc_html( BIA_AI::label() . ' (' . BIA_AI::model() . ')' ); ?>
 					&nbsp;|&nbsp; <strong><?php esc_html_e( 'Plugin SEO:', 'blog-ia-gemini' ); ?></strong> <?php echo esc_html( BIA_SEO::active_plugin_label() ); ?>
 					&nbsp;|&nbsp; <strong><?php esc_html_e( 'Emails a:', 'blog-ia-gemini' ); ?></strong> <?php echo esc_html( BIA_Settings::review_email() ); ?>
 				</p>
@@ -217,7 +217,7 @@ class BIA_Admin {
 
 			<div class="card" style="max-width:none;margin:15px 0 5px">
 				<h2 style="margin-top:0"><?php esc_html_e( 'Autocompletar con IA a partir de la web', 'blog-ia-gemini' ); ?></h2>
-				<p><?php esc_html_e( 'Gemini lee la portada y las páginas principales de la web y rellena temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Después puedes cambiar lo que quieras.', 'blog-ia-gemini' ); ?></p>
+				<p><?php esc_html_e( 'La IA lee la portada y las páginas principales de la web y rellena temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Después puedes cambiar lo que quieras.', 'blog-ia-gemini' ); ?></p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="if(!confirm('<?php echo esc_js( __( 'Se sustituirán los valores actuales de esos campos (podrás deshacerlo). ¿Continuar?', 'blog-ia-gemini' ) ); ?>')){return false;}this.querySelector('[type=submit]').disabled=true;this.querySelector('.spinner').classList.add('is-active');">
 					<input type="hidden" name="action" value="bia_autofill" />
 					<?php wp_nonce_field( 'bia_autofill' ); ?>
@@ -228,22 +228,68 @@ class BIA_Admin {
 						<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=bia_autofill_undo' ), 'bia_autofill_undo' ) ); ?>"><?php esc_html_e( 'Deshacer el último autocompletado', 'blog-ia-gemini' ); ?></a>
 					<?php endif; ?>
 				</form>
-				<?php if ( '' === BIA_Settings::api_key() ) : ?>
-					<p class="description"><?php esc_html_e( 'Primero guarda la clave de API de Gemini más abajo.', 'blog-ia-gemini' ); ?></p>
+				<?php if ( '' === BIA_AI::key() ) : ?>
+					<p class="description"><?php esc_html_e( 'Primero elige el proveedor de IA y guarda su clave de API más abajo.', 'blog-ia-gemini' ); ?></p>
 				<?php endif; ?>
 			</div>
 
 			<form method="post" action="options.php">
 				<?php settings_fields( 'bia_settings_group' ); ?>
 
-				<h2><?php esc_html_e( 'Conexión con Gemini', 'blog-ia-gemini' ); ?></h2>
+				<h2><?php esc_html_e( 'Conexión con la IA', 'blog-ia-gemini' ); ?></h2>
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Activar generación diaria', 'blog-ia-gemini' ); ?></th>
 						<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[enabled]" value="1" <?php checked( $s['enabled'] ); ?> /> <?php esc_html_e( 'Generar entradas automáticamente cada día', 'blog-ia-gemini' ); ?></label></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="bia_api_key"><?php esc_html_e( 'Clave de API de Gemini', 'blog-ia-gemini' ); ?></label></th>
+						<th scope="row"><label for="bia_text_provider"><?php esc_html_e( 'IA para escribir', 'blog-ia-gemini' ); ?></label></th>
+						<td>
+							<select id="bia_text_provider" name="<?php echo esc_attr( $name ); ?>[text_provider]">
+								<?php foreach ( BIA_AI::providers() as $pid => $pdata ) : ?>
+									<option value="<?php echo esc_attr( $pid ); ?>" <?php selected( $s['text_provider'], $pid ); ?>><?php echo esc_html( $pdata['label'] ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<?php foreach ( BIA_AI::providers() as $pid => $pdata ) : ?>
+								<p class="description bia-provider-row" data-provider="<?php echo esc_attr( $pid ); ?>"><?php echo esc_html( $pdata['note'] ); ?> <a href="<?php echo esc_url( $pdata['key_url'] ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Obtener clave', 'blog-ia-gemini' ); ?></a></p>
+							<?php endforeach; ?>
+							<p class="description"><?php esc_html_e( 'Las imágenes con IA siempre usan Gemini (con su propia clave). Los precios y límites gratuitos cambian a menudo: revísalos al crear la clave.', 'blog-ia-gemini' ); ?></p>
+						</td>
+					</tr>
+					<?php
+					$pkeys   = is_array( $s['provider_keys'] ) ? $s['provider_keys'] : array();
+					$pmodels = is_array( $s['provider_models'] ) ? $s['provider_models'] : array();
+					foreach ( BIA_AI::providers() as $pid => $pdata ) :
+						if ( 'gemini' === $pid ) {
+							continue;
+						}
+						$const = 'BIA_' . strtoupper( $pid ) . '_API_KEY';
+						?>
+						<tr class="bia-provider-row" data-provider="<?php echo esc_attr( $pid ); ?>">
+							<th scope="row"><label for="bia_key_<?php echo esc_attr( $pid ); ?>"><?php /* translators: %s: proveedor. */ echo esc_html( sprintf( __( 'Clave de API de %s', 'blog-ia-gemini' ), $pdata['label'] ) ); ?></label></th>
+							<td>
+								<?php if ( defined( $const ) && constant( $const ) ) : ?>
+									<p><?php /* translators: %s: nombre de la constante. */ echo esc_html( sprintf( __( 'Se está usando la constante %s definida en wp-config.php.', 'blog-ia-gemini' ), $const ) ); ?></p>
+								<?php else : ?>
+									<input type="password" id="bia_key_<?php echo esc_attr( $pid ); ?>" class="regular-text" name="<?php echo esc_attr( $name ); ?>[provider_keys][<?php echo esc_attr( $pid ); ?>]" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $pkeys[ $pid ] ) ? esc_attr__( '•••••••• (guardada, déjala vacía para conservarla)', 'blog-ia-gemini' ) : ''; ?>" />
+									<?php if ( ! empty( $pkeys[ $pid ] ) ) : ?>
+										<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[provider_keys_clear][<?php echo esc_attr( $pid ); ?>]" value="1" /> <?php esc_html_e( 'Borrar clave', 'blog-ia-gemini' ); ?></label>
+									<?php endif; ?>
+								<?php endif; ?>
+								<p>
+									<label for="bia_model_<?php echo esc_attr( $pid ); ?>"><?php esc_html_e( 'Modelo:', 'blog-ia-gemini' ); ?></label>
+									<input type="text" id="bia_model_<?php echo esc_attr( $pid ); ?>" class="regular-text" list="bia_models_<?php echo esc_attr( $pid ); ?>" name="<?php echo esc_attr( $name ); ?>[provider_models][<?php echo esc_attr( $pid ); ?>]" value="<?php echo esc_attr( ! empty( $pmodels[ $pid ] ) ? $pmodels[ $pid ] : $pdata['model'] ); ?>" />
+									<datalist id="bia_models_<?php echo esc_attr( $pid ); ?>">
+										<?php foreach ( $pdata['models'] as $m ) : ?>
+											<option value="<?php echo esc_attr( $m ); ?>">
+										<?php endforeach; ?>
+									</datalist>
+								</p>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+					<tr>
+						<th scope="row"><label for="bia_api_key"><?php esc_html_e( 'Clave de API de Gemini', 'blog-ia-gemini' ); ?></label><br /><span style="font-weight:normal"><?php esc_html_e( '(texto con Gemini e imágenes con IA)', 'blog-ia-gemini' ); ?></span></th>
 						<td>
 							<?php if ( $key_const ) : ?>
 								<p><?php esc_html_e( 'Se está usando la constante BIA_GEMINI_API_KEY definida en wp-config.php.', 'blog-ia-gemini' ); ?></p>
@@ -256,8 +302,8 @@ class BIA_Admin {
 							<?php endif; ?>
 						</td>
 					</tr>
-					<tr>
-						<th scope="row"><label for="bia_text_model"><?php esc_html_e( 'Modelo de texto', 'blog-ia-gemini' ); ?></label></th>
+					<tr class="bia-provider-row" data-provider="gemini">
+						<th scope="row"><label for="bia_text_model"><?php esc_html_e( 'Modelo de texto de Gemini', 'blog-ia-gemini' ); ?></label></th>
 						<td>
 							<input type="text" id="bia_text_model" class="regular-text" list="bia_text_models" name="<?php echo esc_attr( $name ); ?>[text_model]" value="<?php echo esc_attr( $s['text_model'] ); ?>" />
 							<datalist id="bia_text_models"><option value="gemini-3.8-flash"><option value="gemini-3.5-flash-lite"><option value="gemini-4-argon"><option value="gemini-3.1-pro-preview"></datalist>
@@ -286,7 +332,7 @@ class BIA_Admin {
 							<p>
 								<label><input type="radio" name="<?php echo esc_attr( $name ); ?>[topic_mode]" value="rotate" <?php checked( $s['topic_mode'], 'rotate' ); ?> /> <?php esc_html_e( 'Usar los temas en orden', 'blog-ia-gemini' ); ?></label><br />
 								<label><input type="radio" name="<?php echo esc_attr( $name ); ?>[topic_mode]" value="random" <?php checked( $s['topic_mode'], 'random' ); ?> /> <?php esc_html_e( 'Elegir un tema al azar', 'blog-ia-gemini' ); ?></label><br />
-								<label><input type="radio" name="<?php echo esc_attr( $name ); ?>[topic_mode]" value="ai" <?php checked( $s['topic_mode'], 'ai' ); ?> /> <?php esc_html_e( 'Usarlos como áreas generales y que Gemini proponga el tema concreto', 'blog-ia-gemini' ); ?></label>
+								<label><input type="radio" name="<?php echo esc_attr( $name ); ?>[topic_mode]" value="ai" <?php checked( $s['topic_mode'], 'ai' ); ?> /> <?php esc_html_e( 'Usarlos como áreas generales y que la IA proponga el tema concreto', 'blog-ia-gemini' ); ?></label>
 							</p>
 						</td>
 					</tr>
@@ -466,6 +512,19 @@ class BIA_Admin {
 
 				<?php submit_button( __( 'Guardar ajustes', 'blog-ia-gemini' ) ); ?>
 			</form>
+			<script>
+			( function () {
+				var select = document.getElementById( 'bia_text_provider' );
+				if ( ! select ) { return; }
+				function toggle() {
+					document.querySelectorAll( '.bia-provider-row' ).forEach( function ( el ) {
+						el.style.display = el.getAttribute( 'data-provider' ) === select.value ? '' : 'none';
+					} );
+				}
+				select.addEventListener( 'change', toggle );
+				toggle();
+			} )();
+			</script>
 
 			<hr />
 			<h2><?php esc_html_e( 'Acciones', 'blog-ia-gemini' ); ?></h2>
