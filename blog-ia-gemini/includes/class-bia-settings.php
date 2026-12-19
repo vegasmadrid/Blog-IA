@@ -47,6 +47,10 @@ class BIA_Settings {
 			'allow_new_category' => 1,
 			'max_tags'           => 6,
 			'generate_image'     => 1,
+			'image_provider'     => 'gemini',
+			'cloudflare_account' => '',
+			'cloudflare_token'   => '',
+			'cloudflare_model'   => '@cf/black-forest-labs/flux-1-schnell',
 			'stock_images'       => 1,
 			'pixabay_api_key'    => '',
 			'use_openverse'      => 1,
@@ -95,6 +99,30 @@ class BIA_Settings {
 			return (string) BIA_GEMINI_API_KEY;
 		}
 		return (string) self::get( 'api_key' );
+	}
+
+	/**
+	 * ID de cuenta de Cloudflare (constante BIA_CLOUDFLARE_ACCOUNT_ID con prioridad).
+	 *
+	 * @return string
+	 */
+	public static function cloudflare_account() {
+		if ( defined( 'BIA_CLOUDFLARE_ACCOUNT_ID' ) && BIA_CLOUDFLARE_ACCOUNT_ID ) {
+			return (string) BIA_CLOUDFLARE_ACCOUNT_ID;
+		}
+		return (string) self::get( 'cloudflare_account' );
+	}
+
+	/**
+	 * Token de API de Cloudflare (constante BIA_CLOUDFLARE_API_TOKEN con prioridad).
+	 *
+	 * @return string
+	 */
+	public static function cloudflare_token() {
+		if ( defined( 'BIA_CLOUDFLARE_API_TOKEN' ) && BIA_CLOUDFLARE_API_TOKEN ) {
+			return (string) BIA_CLOUDFLARE_API_TOKEN;
+		}
+		return (string) self::get( 'cloudflare_token' );
 	}
 
 	/**
@@ -214,6 +242,15 @@ class BIA_Settings {
 		$out['allow_new_category'] = empty( $in['allow_new_category'] ) ? 0 : 1;
 		$out['max_tags']           = isset( $in['max_tags'] ) ? min( 15, absint( $in['max_tags'] ) ) : $d['max_tags'];
 		$out['generate_image']     = empty( $in['generate_image'] ) ? 0 : 1;
+		$out['image_provider']     = isset( $in['image_provider'] ) && 'cloudflare' === $in['image_provider'] ? 'cloudflare' : 'gemini';
+		$cf_account                = isset( $in['cloudflare_account'] ) ? trim( sanitize_text_field( wp_unslash( $in['cloudflare_account'] ) ) ) : '';
+		$out['cloudflare_account'] = preg_match( '/^[a-f0-9]{32}$/i', $cf_account ) ? strtolower( $cf_account ) : ( '' === $cf_account ? '' : $old['cloudflare_account'] );
+		$cf_token                  = isset( $in['cloudflare_token'] ) ? trim( sanitize_text_field( wp_unslash( $in['cloudflare_token'] ) ) ) : '';
+		$out['cloudflare_token']   = '' === $cf_token ? $old['cloudflare_token'] : $cf_token;
+		if ( ! empty( $in['cloudflare_token_clear'] ) ) {
+			$out['cloudflare_token'] = '';
+		}
+		$out['cloudflare_model']   = isset( $in['cloudflare_model'] ) && array_key_exists( $in['cloudflare_model'], BIA_Image::cloudflare_models() ) ? $in['cloudflare_model'] : $d['cloudflare_model'];
 		$out['stock_images']       = empty( $in['stock_images'] ) ? 0 : 1;
 		$out['stock_credit']       = empty( $in['stock_credit'] ) ? 0 : 1;
 		$out['use_openverse']      = empty( $in['use_openverse'] ) ? 0 : 1;

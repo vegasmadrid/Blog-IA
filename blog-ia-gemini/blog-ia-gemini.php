@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Blog IA con Gemini
  * Description:       Genera entradas de blog diarias optimizadas para SEO con IA (Gemini, Groq, Mistral, OpenRouter, DeepSeek, OpenAI o Claude), con imagen destacada realista, y las envía por email al administrador para aprobarlas y publicarlas con un clic.
- * Version:           1.3.0
+ * Version:           1.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Javier Vegas Serrano
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BIA_VERSION', '1.3.0' );
+define( 'BIA_VERSION', '1.4.0' );
 define( 'BIA_FILE', __FILE__ );
 define( 'BIA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BIA_URL', plugin_dir_url( __FILE__ ) );

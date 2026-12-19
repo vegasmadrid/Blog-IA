@@ -31,12 +31,127 @@ class BIA_Image {
 			'La imagen no debe contener texto, letras, logotipos ni marcas de agua. Composición horizontal apta como imagen destacada de un artículo de blog.'
 		);
 
-		$image = $client->generate_image( $settings['image_model'], $prompt, $settings['image_aspect'] );
+		if ( 'cloudflare' === $settings['image_provider'] ) {
+			$image = self::cloudflare_image( $prompt, $settings );
+		} else {
+			$image = $client->generate_image( $settings['image_model'], $prompt, $settings['image_aspect'] );
+		}
 		if ( is_wp_error( $image ) ) {
 			return $image;
 		}
 
 		return self::save_attachment( $post_id, $image['data'], $image['mime'], $article );
+	}
+
+	/**
+	 * Modelos de imagen de Cloudflare Workers AI.
+	 *
+	 * Coste aproximado en "neuronas" por imagen horizontal (la cuenta gratuita
+	 * incluye 10.000 neuronas al día).
+	 *
+	 * @return array
+	 */
+	public static function cloudflare_models() {
+		return array(
+			'@cf/black-forest-labs/flux-1-schnell' => __( 'FLUX.1 schnell: rápido, ~100 neuronas por imagen (unas 100 imágenes gratis al día)', 'blog-ia-gemini' ),
+			'@cf/leonardo/lucid-origin'            => __( 'Leonardo Lucid Origin: más realista, ~4.000 neuronas por imagen (unas 2 imágenes gratis al día)', 'blog-ia-gemini' ),
+			'@cf/leonardo/phoenix-1.0'             => __( 'Leonardo Phoenix 1.0: ~3.300 neuronas por imagen (unas 3 imágenes gratis al día)', 'blog-ia-gemini' ),
+		);
+	}
+
+	/**
+	 * Genera una imagen con Cloudflare Workers AI.
+	 *
+	 * @param string $prompt   Prompt.
+	 * @param array  $settings Ajustes.
+	 * @return array|WP_Error Array con `data` y `mime`.
+	 */
+	public static function cloudflare_image( $prompt, array $settings ) {
+		$account = BIA_Settings::cloudflare_account();
+		$token   = BIA_Settings::cloudflare_token();
+		if ( '' === $account || '' === $token ) {
+			return new WP_Error( 'bia_no_cloudflare', __( 'Faltan el ID de cuenta o el token de API de Cloudflare.', 'blog-ia-gemini' ) );
+		}
+		$model = isset( self::cloudflare_models()[ $settings['cloudflare_model'] ] ) ? $settings['cloudflare_model'] : '@cf/black-forest-labs/flux-1-schnell';
+
+		// Las indicaciones en inglés funcionan mejor con estos modelos; el límite es de 2.048 caracteres.
+		$prompt = function_exists( 'mb_substr' ) ? mb_substr( $prompt, 0, 2000 ) : substr( $prompt, 0, 2000 );
+		$body   = array( 'prompt' => $prompt );
+		if ( false !== strpos( $model, 'flux-1-schnell' ) ) {
+			$body['steps'] = 8; // Máximo permitido: mejor calidad.
+		} else {
+			list( $w, $h )  = self::size_for_aspect( $settings['image_aspect'] );
+			$body['width']  = $w;
+			$body['height'] = $h;
+		}
+
+		$response = wp_remote_post(
+			sprintf( 'https://api.cloudflare.com/client/v4/accounts/%s/ai/run/%s', rawurlencode( $account ), $model ),
+			array(
+				'timeout' => 120,
+				'headers' => array(
+					'Authorization' => 'Bearer ' . $token,
+					'Content-Type'  => 'application/json',
+				),
+				'body'    => wp_json_encode( $body ),
+			)
+		);
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$type = strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
+		$raw  = wp_remote_retrieve_body( $response );
+
+		if ( $code >= 200 && $code < 300 && 0 === strpos( $type, 'image/' ) ) {
+			// Algunos modelos devuelven la imagen directamente.
+			return array(
+				'data' => $raw,
+				'mime' => strtok( $type, ';' ),
+			);
+		}
+
+		$data = json_decode( $raw, true );
+		if ( $code < 200 || $code >= 300 || empty( $data['success'] ) ) {
+			$message = 'HTTP ' . $code;
+			if ( ! empty( $data['errors'][0]['message'] ) ) {
+				$message = $data['errors'][0]['message'];
+			}
+			if ( 429 === $code || false !== stripos( $message, 'neuron' ) || false !== stripos( $message, 'allocation' ) ) {
+				$message .= ' ' . __( '(Puede que se haya agotado la cuota gratuita diaria de Cloudflare; se renueva a las 00:00 UTC.)', 'blog-ia-gemini' );
+			}
+			/* translators: %s: mensaje de error. */
+			return new WP_Error( 'bia_cloudflare', sprintf( __( 'Error de Cloudflare Workers AI: %s', 'blog-ia-gemini' ), $message ), $code );
+		}
+
+		$b64 = isset( $data['result']['image'] ) ? $data['result']['image'] : '';
+		$b64 = preg_replace( '#^data:image/[a-z]+;base64,#i', '', (string) $b64 );
+		$bin = base64_decode( $b64, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
+		if ( ! $bin ) {
+			return new WP_Error( 'bia_cloudflare_empty', __( 'Cloudflare Workers AI no devolvió ninguna imagen.', 'blog-ia-gemini' ) );
+		}
+		$info = function_exists( 'getimagesizefromstring' ) ? @getimagesizefromstring( $bin ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		return array(
+			'data' => $bin,
+			'mime' => ! empty( $info['mime'] ) ? $info['mime'] : 'image/jpeg',
+		);
+	}
+
+	/**
+	 * Tamaño en píxeles para una proporción.
+	 *
+	 * @param string $aspect 16:9, 3:2, 4:3 o 1:1.
+	 * @return int[]
+	 */
+	private static function size_for_aspect( $aspect ) {
+		$sizes = array(
+			'16:9' => array( 1344, 768 ),
+			'3:2'  => array( 1248, 832 ),
+			'4:3'  => array( 1152, 864 ),
+			'1:1'  => array( 1024, 1024 ),
+		);
+		return isset( $sizes[ $aspect ] ) ? $sizes[ $aspect ] : $sizes['16:9'];
 	}
 
 	/**

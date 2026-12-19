@@ -9,13 +9,24 @@ Plugin que genera cada día entradas de blog optimizadas para SEO con **Google G
 3. **SEO**: título SEO (≤60 car.), meta descripción (140-155 car.), slug corto, palabra clave principal y secundarias, estructura H2/H3, sección de preguntas frecuentes opcional, categoría y etiquetas, imagen con texto alternativo.
    - Se guarda en **Yoast SEO**, **Rank Math** y **SEOPress** (el que tengas activo).
    - Si no tienes ninguno, el plugin añade su propio `<title>`, meta descripción y etiquetas Open Graph.
-4. **Imagen**: fotografía realista generada con IA, guardada en la Biblioteca de medios, con nombre de archivo SEO, título, pie y `alt`, y asignada como imagen destacada.
+4. **Imagen con IA** (Cloudflare Workers AI gratis o Gemini de pago; ver abajo): fotografía realista generada con IA, guardada en la Biblioteca de medios, con nombre de archivo SEO, título, pie y `alt`, y asignada como imagen destacada.
    - **Sin coste**: si la imagen con IA está desactivada (o falla, por ejemplo por no tener facturación en Google), el plugin busca una **foto gratuita** con una búsqueda que propone Gemini y no repite fotos ya usadas. Orden de búsqueda (solo los configurados; si uno falla o no encuentra nada, prueba el siguiente):
      1. **[Pixabay](https://pixabay.com/api/docs/)** (recomendado): clave gratuita, fotos sin obligación de atribución. Constante opcional `BIA_PIXABAY_API_KEY`.
      2. **[Openverse](https://openverse.org/)**: sin clave. Solo licencias Creative Commons que permiten uso comercial y modificación; añade siempre el crédito con autor y licencia.
      3. **Pexels**: solo si ya tienes clave (Pexels ha pausado la emisión de claves nuevas). Constante opcional `BIA_PEXELS_API_KEY`.
    - No se usa Unsplash porque sus normas de API obligan a enlazar las imágenes desde sus servidores en vez de guardarlas en la Biblioteca de medios.
 5. La entrada se guarda como **Pendiente** (o Borrador) y se envía un **email HTML** al administrador con la vista previa completa, los datos SEO y tres botones: **Aprobar y publicar**, **Editar en WordPress** y **Descartar**.
+
+## IA para las imágenes
+
+| Proveedor | Coste | Notas |
+|---|---|---|
+| **Cloudflare Workers AI** | Gratis: 10.000 neuronas al día (se renuevan a las 00:00 UTC) | FLUX.1 schnell ≈ 100 imágenes/día; Leonardo Lucid Origin ≈ 2/día; Phoenix ≈ 3/día. Cuenta gratuita de Cloudflare + ID de cuenta + token de Workers AI (o constantes `BIA_CLOUDFLARE_ACCOUNT_ID` / `BIA_CLOUDFLARE_API_TOKEN`). |
+| Google Gemini | De pago (facturación activada) | Nano Banana 2 (`gemini-3.1-flash-image`). |
+
+Si la imagen con IA falla (por ejemplo, cuota agotada), el plugin usa una foto gratuita de Pixabay/Openverse. Hay un botón **Probar generación de imagen** en los ajustes.
+
+Revisados en diciembre de 2026 y descartados: **Hugging Face** (las cuentas gratuitas ya no tienen créditos de inferencia) y **Pollinations** (exige clave y saldo de pago; eliminó la recarga gratuita en julio de 2026).
 
 ## IA para escribir
 
@@ -31,7 +42,7 @@ En *Ajustes > Blog IA Gemini > IA para escribir* eliges el proveedor y pegas su 
 | OpenAI | De pago | `gpt-6.2-sol` |
 | Claude (Anthropic) | De pago (Haiku es el más barato) | `claude-opus-5-5` |
 
-Las imágenes con IA siguen usando Gemini con su propia clave; las fotos gratuitas (Pixabay/Openverse) no dependen del proveedor de texto. Precios y límites cambian a menudo: revísalos al crear la clave.
+Las imágenes con IA se configuran aparte (Cloudflare o Gemini); las fotos gratuitas (Pixabay/Openverse) no dependen del proveedor de texto. Precios y límites cambian a menudo: revísalos al crear la clave.
 
 ## Seguridad del enlace de aprobación
 

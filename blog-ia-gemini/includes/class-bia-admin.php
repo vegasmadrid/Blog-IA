@@ -26,6 +26,7 @@ class BIA_Admin {
 		add_action( 'admin_post_bia_test_connection', array( __CLASS__, 'test_connection' ) );
 		add_action( 'admin_post_bia_resend_email', array( __CLASS__, 'resend_email' ) );
 		add_action( 'admin_post_bia_autofill', array( __CLASS__, 'autofill' ) );
+		add_action( 'admin_post_bia_test_image', array( __CLASS__, 'test_image' ) );
 		add_action( 'admin_post_bia_autofill_undo', array( __CLASS__, 'autofill_undo' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( BIA_FILE ), array( __CLASS__, 'action_links' ) );
 	}
@@ -140,6 +141,44 @@ class BIA_Admin {
 		BIA_Site_Analyzer::apply( $suggested );
 		BIA_Logger::log( 'info', 'Ajustes de contenido rellenados automáticamente a partir de ' . ( $url ? $url : home_url( '/' ) ) . '.' );
 		self::back( 'success', __( 'He leído la web y he rellenado temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Revísalos, cámbialos si quieres y pulsa "Guardar ajustes".', 'blog-ia-gemini' ) );
+	}
+
+	/**
+	 * Botón "Probar generación de imagen" (Cloudflare): genera una imagen de prueba
+	 * y la guarda en la Biblioteca de medios.
+	 */
+	public static function test_image() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'No tienes permisos.', 'blog-ia-gemini' ) );
+		}
+		check_admin_referer( 'bia_test_image' );
+		$settings = BIA_Settings::all();
+		$prompt   = 'A bright, modern school library with bookshelves and tables, natural light, photorealistic, no people, no text. ' . $settings['image_style'];
+		$image    = 'cloudflare' === $settings['image_provider']
+			? BIA_Image::cloudflare_image( $prompt, $settings )
+			: ( new BIA_Gemini_Client( BIA_Settings::api_key() ) )->generate_image( $settings['image_model'], $prompt, $settings['image_aspect'] );
+		if ( is_wp_error( $image ) ) {
+			self::back( 'error', $image->get_error_message() );
+		}
+		$ext    = 'image/png' === $image['mime'] ? 'png' : ( 'image/webp' === $image['mime'] ? 'webp' : 'jpg' );
+		$upload = wp_upload_bits( 'prueba-imagen-ia-' . gmdate( 'Ymd-His' ) . '.' . $ext, null, $image['data'] );
+		if ( ! empty( $upload['error'] ) ) {
+			self::back( 'error', $upload['error'] );
+		}
+		$id = wp_insert_attachment(
+			array(
+				'post_mime_type' => $image['mime'],
+				'post_title'     => __( 'Prueba de imagen IA', 'blog-ia-gemini' ),
+				'post_status'    => 'inherit',
+			),
+			$upload['file']
+		);
+		if ( ! is_wp_error( $id ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+			wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $upload['file'] ) );
+		}
+		/* translators: %s: URL de la imagen. */
+		self::back( 'success', sprintf( __( 'Imagen de prueba generada correctamente. Está en la Biblioteca de medios: %s', 'blog-ia-gemini' ), $upload['url'] ) );
 	}
 
 	/**
@@ -441,7 +480,53 @@ class BIA_Admin {
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Generar imagen', 'blog-ia-gemini' ); ?></th>
-						<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[generate_image]" value="1" <?php checked( $s['generate_image'] ); ?> /> <?php esc_html_e( 'Crear una imagen realista con IA y usarla como imagen destacada (con texto alternativo SEO)', 'blog-ia-gemini' ); ?></label><p class="description"><?php esc_html_e( 'Requiere tener la facturación activada en Google AI Studio (cuesta unos céntimos por imagen).', 'blog-ia-gemini' ); ?></p></td>
+						<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[generate_image]" value="1" <?php checked( $s['generate_image'] ); ?> /> <?php esc_html_e( 'Crear una imagen realista con IA y usarla como imagen destacada (con texto alternativo SEO)', 'blog-ia-gemini' ); ?></label></td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="bia_image_provider"><?php esc_html_e( 'IA para las imágenes', 'blog-ia-gemini' ); ?></label></th>
+						<td>
+							<select id="bia_image_provider" name="<?php echo esc_attr( $name ); ?>[image_provider]">
+								<option value="cloudflare" <?php selected( $s['image_provider'], 'cloudflare' ); ?>><?php esc_html_e( 'Cloudflare Workers AI (gratis: 10.000 neuronas al día)', 'blog-ia-gemini' ); ?></option>
+								<option value="gemini" <?php selected( $s['image_provider'], 'gemini' ); ?>><?php esc_html_e( 'Google Gemini (de pago: requiere facturación activada)', 'blog-ia-gemini' ); ?></option>
+							</select>
+							<p class="description bia-image-row" data-provider="gemini"><?php esc_html_e( 'Usa la clave de Gemini y el modelo de imagen de la sección "Conexión con la IA". Cuesta unos céntimos por imagen.', 'blog-ia-gemini' ); ?></p>
+						</td>
+					</tr>
+					<tr class="bia-image-row" data-provider="cloudflare">
+						<th scope="row"><label for="bia_cf_account"><?php esc_html_e( 'Cloudflare: ID de cuenta', 'blog-ia-gemini' ); ?></label></th>
+						<td>
+							<?php if ( defined( 'BIA_CLOUDFLARE_ACCOUNT_ID' ) && BIA_CLOUDFLARE_ACCOUNT_ID ) : ?>
+								<p><?php esc_html_e( 'Se está usando la constante BIA_CLOUDFLARE_ACCOUNT_ID definida en wp-config.php.', 'blog-ia-gemini' ); ?></p>
+							<?php else : ?>
+								<input type="text" id="bia_cf_account" class="regular-text code" name="<?php echo esc_attr( $name ); ?>[cloudflare_account]" value="<?php echo esc_attr( $s['cloudflare_account'] ); ?>" placeholder="0123456789abcdef0123456789abcdef" />
+							<?php endif; ?>
+							<p class="description"><?php echo wp_kses_post( __( 'Crea una cuenta gratuita en <a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Cloudflare</a> (no hace falta tener la web allí ni tarjeta). El ID de cuenta aparece en <em>Workers AI &gt; Use REST API</em> o en la URL del panel.', 'blog-ia-gemini' ) ); ?></p>
+						</td>
+					</tr>
+					<tr class="bia-image-row" data-provider="cloudflare">
+						<th scope="row"><label for="bia_cf_token"><?php esc_html_e( 'Cloudflare: token de API', 'blog-ia-gemini' ); ?></label></th>
+						<td>
+							<?php if ( defined( 'BIA_CLOUDFLARE_API_TOKEN' ) && BIA_CLOUDFLARE_API_TOKEN ) : ?>
+								<p><?php esc_html_e( 'Se está usando la constante BIA_CLOUDFLARE_API_TOKEN definida en wp-config.php.', 'blog-ia-gemini' ); ?></p>
+							<?php else : ?>
+								<input type="password" id="bia_cf_token" class="regular-text" name="<?php echo esc_attr( $name ); ?>[cloudflare_token]" value="" autocomplete="new-password" placeholder="<?php echo $s['cloudflare_token'] ? esc_attr__( '•••••••• (guardado, déjalo vacío para conservarlo)', 'blog-ia-gemini' ) : ''; ?>" />
+								<?php if ( $s['cloudflare_token'] ) : ?>
+									<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[cloudflare_token_clear]" value="1" /> <?php esc_html_e( 'Borrar token', 'blog-ia-gemini' ); ?></label>
+								<?php endif; ?>
+							<?php endif; ?>
+							<p class="description"><?php esc_html_e( 'En Workers AI > Use REST API > "Create a Workers AI API Token" (permiso Workers AI: lectura).', 'blog-ia-gemini' ); ?></p>
+						</td>
+					</tr>
+					<tr class="bia-image-row" data-provider="cloudflare">
+						<th scope="row"><label for="bia_cf_model"><?php esc_html_e( 'Cloudflare: modelo', 'blog-ia-gemini' ); ?></label></th>
+						<td>
+							<select id="bia_cf_model" name="<?php echo esc_attr( $name ); ?>[cloudflare_model]">
+								<?php foreach ( BIA_Image::cloudflare_models() as $mid => $mlabel ) : ?>
+									<option value="<?php echo esc_attr( $mid ); ?>" <?php selected( $s['cloudflare_model'], $mid ); ?>><?php echo esc_html( $mlabel ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<p><button type="submit" form="bia-test-image" class="button"><?php esc_html_e( 'Probar generación de imagen', 'blog-ia-gemini' ); ?></button> <span class="description"><?php esc_html_e( '(guarda antes los cambios)', 'blog-ia-gemini' ); ?></span></p>
+						</td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Fotos gratuitas', 'blog-ia-gemini' ); ?></th>
@@ -523,9 +608,20 @@ class BIA_Admin {
 				}
 				select.addEventListener( 'change', toggle );
 				toggle();
+				var img = document.getElementById( 'bia_image_provider' );
+				function toggleImg() {
+					document.querySelectorAll( '.bia-image-row' ).forEach( function ( el ) {
+						el.style.display = el.getAttribute( 'data-provider' ) === img.value ? '' : 'none';
+					} );
+				}
+				if ( img ) { img.addEventListener( 'change', toggleImg ); toggleImg(); }
 			} )();
 			</script>
 
+			<form id="bia-test-image" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="bia_test_image" />
+				<?php wp_nonce_field( 'bia_test_image' ); ?>
+			</form>
 			<hr />
 			<h2><?php esc_html_e( 'Acciones', 'blog-ia-gemini' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:12px">
