@@ -2,7 +2,7 @@
 /**
  * Lee la web y propone los ajustes de contenido con la IA elegida.
  *
- * @package BlogIAGemini
+ * @package Approvia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Analiza la portada y algunas páginas internas para rellenar temática,
  * público, temas, palabras clave, tono, idioma e instrucciones.
  */
-class BIA_Site_Analyzer {
+class Approvia_Site_Analyzer {
 
 	const MAX_PAGES      = 8;
 	const MAX_PAGE_CHARS = 5000;
@@ -26,9 +26,9 @@ class BIA_Site_Analyzer {
 	 * @return array|WP_Error
 	 */
 	public static function suggest( $url = '' ) {
-		if ( '' === BIA_AI::key() ) {
+		if ( '' === Approvia_AI::key() ) {
 			/* translators: %s: proveedor de IA. */
-			return new WP_Error( 'bia_no_key', sprintf( __( 'Guarda primero la clave de API de %s.', 'blog-ia-gemini' ), BIA_AI::label() ) );
+			return new WP_Error( 'approvia_no_key', sprintf( __( 'Save the %s API key first.', 'approvia' ), Approvia_AI::label() ) );
 		}
 
 		$url  = '' !== trim( $url ) ? esc_url_raw( trim( $url ) ) : home_url( '/' );
@@ -37,8 +37,8 @@ class BIA_Site_Analyzer {
 			return $text;
 		}
 
-		$data = BIA_AI::generate_json(
-			'Eres un consultor experto en marketing de contenidos y SEO. Analizas el contenido de una web y defines la estrategia editorial de su blog. Respondes solo con JSON válido según el esquema.',
+		$data = Approvia_AI::generate_json(
+			'You are an expert content marketing and SEO consultant. You analyse a website\'s content and define its blog\'s editorial strategy. Reply only with valid JSON that follows the schema.',
 			self::prompt( $url, $text ),
 			self::schema()
 		);
@@ -56,7 +56,7 @@ class BIA_Site_Analyzer {
 	 */
 	public static function apply( array $suggested ) {
 		// Pasa por el mismo saneado que el formulario de ajustes.
-		update_option( BIA_Settings::OPTION, array_merge( BIA_Settings::all(), $suggested ) );
+		update_option( Approvia_Settings::OPTION, array_merge( Approvia_Settings::all(), $suggested ) );
 	}
 
 	/**
@@ -99,7 +99,7 @@ class BIA_Site_Analyzer {
 
 		$out = trim( $out );
 		if ( '' === $out ) {
-			return is_wp_error( $home ) ? $home : new WP_Error( 'bia_empty_site', __( 'No se ha podido leer contenido de la web.', 'blog-ia-gemini' ) );
+			return is_wp_error( $home ) ? $home : new WP_Error( 'approvia_empty_site', __( 'No content could be read from the website.', 'approvia' ) );
 		}
 		return function_exists( 'mb_substr' ) ? mb_substr( $out, 0, self::MAX_CHARS ) : substr( $out, 0, self::MAX_CHARS );
 	}
@@ -116,7 +116,7 @@ class BIA_Site_Analyzer {
 			array(
 				'timeout'     => 20,
 				'redirection' => 3,
-				'user-agent'  => 'Mozilla/5.0 (compatible; BlogConIA/' . BIA_VERSION . '; +' . home_url( '/' ) . ')',
+				'user-agent'  => 'Mozilla/5.0 (compatible; Approvia/' . APPROVIA_VERSION . '; +' . home_url( '/' ) . ')',
 			)
 		);
 		if ( is_wp_error( $response ) ) {
@@ -126,7 +126,7 @@ class BIA_Site_Analyzer {
 		$type = (string) wp_remote_retrieve_header( $response, 'content-type' );
 		if ( $code < 200 || $code >= 300 || ( $type && false === stripos( $type, 'html' ) ) ) {
 			/* translators: 1: URL, 2: código HTTP. */
-			return new WP_Error( 'bia_fetch', sprintf( __( 'No se pudo leer %1$s (HTTP %2$d).', 'blog-ia-gemini' ), $url, $code ) );
+			return new WP_Error( 'approvia_fetch', sprintf( __( '%1$s could not be read (HTTP %2$d).', 'approvia' ), $url, $code ) );
 		}
 		return (string) wp_remote_retrieve_body( $response );
 	}
@@ -207,7 +207,7 @@ class BIA_Site_Analyzer {
 	 * @return string
 	 */
 	private static function local_content() {
-		$out   = "\n=== CONTENIDO DE ESTE WORDPRESS\nNombre: " . get_bloginfo( 'name' ) . "\nDescripción corta: " . get_bloginfo( 'description' ) . "\n";
+		$out   = "\n=== CONTENT OF THIS WORDPRESS SITE\nName: " . get_bloginfo( 'name' ) . "\nTagline: " . get_bloginfo( 'description' ) . "\n";
 		$pages = get_posts(
 			array(
 				'post_type'      => array( 'page', 'post' ),
@@ -222,7 +222,7 @@ class BIA_Site_Analyzer {
 		}
 		$cats = get_categories( array( 'hide_empty' => false ) );
 		if ( $cats ) {
-			$out .= 'Categorías: ' . implode( ', ', wp_list_pluck( $cats, 'name' ) ) . "\n";
+			$out .= 'Categories: ' . implode( ', ', wp_list_pluck( $cats, 'name' ) ) . "\n";
 		}
 		return $out;
 	}
@@ -238,20 +238,20 @@ class BIA_Site_Analyzer {
 		return implode(
 			"\n",
 			array(
-				'Analiza esta web (' . $url . ') y prepara la configuración de un blog que publicará un artículo al día para atraer tráfico orgánico de su público y reforzar su marca.',
-				'Usa solo información que aparezca en el contenido; no inventes datos de la organización.',
+				'Analyse this website (' . $url . ') and prepare the settings for a blog that will publish one article a day to attract organic traffic from its audience and strengthen its brand.',
+				'Use only information found in the content; do not make up facts about the organisation.',
 				'',
-				'Devuelve:',
-				'- site_niche: 2-4 frases que describan la organización o negocio: qué es, dónde está (si consta), qué ofrece, rasgos diferenciales y lema si lo hay.',
-				'- audience: a quién se dirige el blog (1-2 frases).',
-				'- topics: entre 12 y 18 áreas temáticas para artículos de blog útiles para ese público (no noticias de la organización), cada una de 3-10 palabras.',
-				'- keywords: entre 6 y 12 palabras clave SEO de cola media/larga, incluidas variantes locales si la web tiene ubicación.',
-				'- tone: tono recomendado en pocas palabras, coherente con el estilo de la web.',
-				'- language: idioma principal de la web, con variante (por ejemplo "español de España").',
-				'- extra_instructions: instrucciones para el redactor: qué datos reales de la organización puede mencionar, qué no debe inventar, cómo cerrar los artículos (llamada a la acción) y cualquier sensibilidad del sector.',
-				'- image_style: estilo de fotografía realista adecuado para las imágenes destacadas (si el público o la temática implica menores, pide que no aparezcan rostros reconocibles de niños).',
+				'Write every value in the main language of the website. Return:',
+				'- site_niche: 2-4 sentences describing the organisation or business: what it is, where it is (if stated), what it offers, what makes it different and its tagline if any.',
+				'- audience: who the blog is for (1-2 sentences).',
+				'- topics: 12 to 18 subject areas for blog articles useful to that audience (not news about the organisation), each 3-10 words.',
+				'- keywords: 6 to 12 mid/long-tail SEO keywords, including local variants if the website has a location.',
+				'- tone: recommended tone in a few words, consistent with the website\'s style.',
+				'- language: main language of the website, with variant (e.g. "British English" or "español de España").',
+				'- extra_instructions: instructions for the writer: which real facts about the organisation may be mentioned, what must not be made up, how to end the articles (call to action) and any sensitivities of the sector.',
+				'- image_style: realistic photography style suitable for the featured images (if the audience or subject involves minors, ask for no recognisable faces of children).',
 				'',
-				'CONTENIDO DE LA WEB:',
+				'WEBSITE CONTENT:',
 				$text,
 			)
 		);

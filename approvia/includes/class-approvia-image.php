@@ -2,7 +2,7 @@
 /**
  * Generación y guardado de la imagen destacada.
  *
- * @package BlogIAGemini
+ * @package Approvia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,23 +12,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Crea la imagen destacada con IA (Cloudflare o Gemini) o con fotos gratuitas.
  */
-class BIA_Image {
+class Approvia_Image {
 
 	/**
 	 * Genera la imagen y la asigna a la entrada.
 	 *
-	 * @param BIA_Gemini_Client $client  Cliente.
+	 * @param Approvia_Gemini_Client $client  Cliente.
 	 * @param int               $post_id Entrada.
 	 * @param array             $article Datos generados (image_prompt, image_alt, image_title, slug).
 	 * @return int|WP_Error ID del adjunto.
 	 */
-	public static function create_featured( BIA_Gemini_Client $client, $post_id, array $article ) {
-		$settings = BIA_Settings::all();
+	public static function create_featured( Approvia_Gemini_Client $client, $post_id, array $article ) {
+		$settings = Approvia_Settings::all();
 
 		$prompt = trim(
 			( isset( $article['image_prompt'] ) ? $article['image_prompt'] : $article['title'] ) . "\n\n" .
 			$settings['image_style'] . "\n" .
-			'La imagen no debe contener texto, letras, logotipos ni marcas de agua. Composición horizontal apta como imagen destacada de un artículo de blog.'
+			'The image must not contain any text, letters, logos or watermarks. Landscape composition suitable as a blog post featured image.'
 		);
 
 		if ( 'cloudflare' === $settings['image_mode'] ) {
@@ -53,9 +53,9 @@ class BIA_Image {
 	 */
 	public static function cloudflare_models() {
 		return array(
-			'@cf/black-forest-labs/flux-1-schnell' => __( 'FLUX.1 schnell: rápido, ~100 neuronas por imagen (unas 100 imágenes gratis al día)', 'blog-ia-gemini' ),
-			'@cf/leonardo/lucid-origin'            => __( 'Leonardo Lucid Origin: más realista, ~4.000 neuronas por imagen (unas 2 imágenes gratis al día)', 'blog-ia-gemini' ),
-			'@cf/leonardo/phoenix-1.0'             => __( 'Leonardo Phoenix 1.0: ~3.300 neuronas por imagen (unas 3 imágenes gratis al día)', 'blog-ia-gemini' ),
+			'@cf/black-forest-labs/flux-1-schnell' => __( 'FLUX.1 schnell: fast, ~100 neurons per image (about 100 free images a day)', 'approvia' ),
+			'@cf/leonardo/lucid-origin'            => __( 'Leonardo Lucid Origin: more realistic, ~4,000 neurons per image (about 2 free images a day)', 'approvia' ),
+			'@cf/leonardo/phoenix-1.0'             => __( 'Leonardo Phoenix 1.0: ~3,300 neurons per image (about 3 free images a day)', 'approvia' ),
 		);
 	}
 
@@ -67,10 +67,10 @@ class BIA_Image {
 	 * @return array|WP_Error Array con `data` y `mime`.
 	 */
 	public static function cloudflare_image( $prompt, array $settings ) {
-		$account = BIA_Settings::cloudflare_account();
-		$token   = BIA_Settings::cloudflare_token();
+		$account = Approvia_Settings::cloudflare_account();
+		$token   = Approvia_Settings::cloudflare_token();
 		if ( '' === $account || '' === $token ) {
-			return new WP_Error( 'bia_no_cloudflare', __( 'Faltan el ID de cuenta o el token de API de Cloudflare.', 'blog-ia-gemini' ) );
+			return new WP_Error( 'approvia_no_cloudflare', __( 'The Cloudflare account ID or API token is missing.', 'approvia' ) );
 		}
 		$model = isset( self::cloudflare_models()[ $settings['cloudflare_model'] ] ) ? $settings['cloudflare_model'] : '@cf/black-forest-labs/flux-1-schnell';
 
@@ -119,17 +119,17 @@ class BIA_Image {
 				$message = $data['errors'][0]['message'];
 			}
 			if ( 429 === $code || false !== stripos( $message, 'neuron' ) || false !== stripos( $message, 'allocation' ) ) {
-				$message .= ' ' . __( '(Puede que se haya agotado la cuota gratuita diaria de Cloudflare; se renueva a las 00:00 UTC.)', 'blog-ia-gemini' );
+				$message .= ' ' . __( '(The daily free Cloudflare quota may be used up; it resets at 00:00 UTC.)', 'approvia' );
 			}
 			/* translators: %s: mensaje de error. */
-			return new WP_Error( 'bia_cloudflare', sprintf( __( 'Error de Cloudflare Workers AI: %s', 'blog-ia-gemini' ), $message ), $code );
+			return new WP_Error( 'approvia_cloudflare', sprintf( __( 'Cloudflare Workers AI error: %s', 'approvia' ), $message ), $code );
 		}
 
 		$b64 = isset( $data['result']['image'] ) ? $data['result']['image'] : '';
 		$b64 = preg_replace( '#^data:image/[a-z]+;base64,#i', '', (string) $b64 );
 		$bin = base64_decode( $b64, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		if ( ! $bin ) {
-			return new WP_Error( 'bia_cloudflare_empty', __( 'Cloudflare Workers AI no devolvió ninguna imagen.', 'blog-ia-gemini' ) );
+			return new WP_Error( 'approvia_cloudflare_empty', __( 'Cloudflare Workers AI returned no image.', 'approvia' ) );
 		}
 		$info = function_exists( 'getimagesizefromstring' ) ? @getimagesizefromstring( $bin ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		return array(
@@ -161,13 +161,13 @@ class BIA_Image {
 	 */
 	public static function stock_providers() {
 		$providers = array();
-		if ( '' !== BIA_Settings::pixabay_key() ) {
+		if ( '' !== Approvia_Settings::pixabay_key() ) {
 			$providers[] = 'pixabay';
 		}
-		if ( BIA_Settings::get( 'use_openverse' ) ) {
+		if ( Approvia_Settings::get( 'use_openverse' ) ) {
 			$providers[] = 'openverse';
 		}
-		if ( '' !== BIA_Settings::pexels_key() ) {
+		if ( '' !== Approvia_Settings::pexels_key() ) {
 			$providers[] = 'pexels';
 		}
 		return $providers;
@@ -184,7 +184,7 @@ class BIA_Image {
 	public static function create_from_stock( $post_id, array $article ) {
 		$providers = self::stock_providers();
 		if ( ! $providers ) {
-			return new WP_Error( 'bia_no_stock_provider', __( 'No hay ningún banco de fotos gratuitas configurado (añade la clave de Pixabay o activa Openverse).', 'blog-ia-gemini' ) );
+			return new WP_Error( 'approvia_no_stock_provider', __( 'No free photo library is set up (add a Pixabay key or turn on Openverse).', 'approvia' ) );
 		}
 
 		$queries = array_values(
@@ -213,7 +213,7 @@ class BIA_Image {
 				$attachment_id = self::save_stock_photo( $post_id, $article, $photo );
 				if ( ! is_wp_error( $attachment_id ) ) {
 					if ( $errors ) {
-						BIA_Logger::log( 'error', implode( ' ', array_unique( $errors ) ) . ' ' . __( 'Se usó el siguiente banco de fotos.', 'blog-ia-gemini' ) );
+						Approvia_Logger::log( 'error', implode( ' ', array_unique( $errors ) ) . ' ' . __( 'The next photo library was used.', 'approvia' ) );
 					}
 					return $attachment_id;
 				}
@@ -221,11 +221,11 @@ class BIA_Image {
 			}
 		}
 
-		$message = __( 'No se encontró ninguna foto gratuita adecuada.', 'blog-ia-gemini' );
+		$message = __( 'No suitable free photo was found.', 'approvia' );
 		if ( $errors ) {
 			$message .= ' ' . implode( ' ', array_unique( $errors ) );
 		}
-		return new WP_Error( 'bia_no_stock', $message );
+		return new WP_Error( 'approvia_no_stock', $message );
 	}
 
 	/**
@@ -240,7 +240,7 @@ class BIA_Image {
 			case 'pixabay':
 				$url     = add_query_arg(
 					array(
-						'key'         => rawurlencode( BIA_Settings::pixabay_key() ),
+						'key'         => rawurlencode( Approvia_Settings::pixabay_key() ),
 						'q'           => rawurlencode( function_exists( 'mb_substr' ) ? mb_substr( $query, 0, 100 ) : substr( $query, 0, 100 ) ),
 						'lang'        => 'en',
 						'image_type'  => 'photo',
@@ -277,7 +277,7 @@ class BIA_Image {
 					),
 					'https://api.pexels.com/v1/search'
 				);
-				$headers = array( 'Authorization' => BIA_Settings::pexels_key() );
+				$headers = array( 'Authorization' => Approvia_Settings::pexels_key() );
 		}
 
 		$labels   = array(
@@ -291,21 +291,21 @@ class BIA_Image {
 			array(
 				'timeout'    => 20,
 				'headers'    => $headers,
-				'user-agent' => 'BlogConIA/' . BIA_VERSION . ' (WordPress plugin)',
+				'user-agent' => 'Approvia/' . APPROVIA_VERSION . ' (WordPress plugin)',
 			)
 		);
 		if ( is_wp_error( $response ) ) {
 			/* translators: 1: proveedor, 2: error. */
-			return new WP_Error( 'bia_stock_http', sprintf( __( '%1$s: %2$s', 'blog-ia-gemini' ), $label, $response->get_error_message() ) );
+			return new WP_Error( 'approvia_stock_http', sprintf( __( '%1$s: %2$s', 'approvia' ), $label, $response->get_error_message() ) );
 		}
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 401 === $code || 403 === $code || ( 'pixabay' === $provider && 400 === $code && false !== stripos( wp_remote_retrieve_body( $response ), 'key' ) ) ) {
 			/* translators: %s: proveedor. */
-			return new WP_Error( 'bia_stock_auth', sprintf( __( 'La clave de API de %s no es válida.', 'blog-ia-gemini' ), $label ) );
+			return new WP_Error( 'approvia_stock_auth', sprintf( __( 'The %s API key is not valid.', 'approvia' ), $label ) );
 		}
 		if ( 200 !== $code ) {
 			/* translators: 1: proveedor, 2: código HTTP. */
-			return new WP_Error( 'bia_stock_http', sprintf( __( 'Error de %1$s (HTTP %2$d).', 'blog-ia-gemini' ), $label, $code ) );
+			return new WP_Error( 'approvia_stock_http', sprintf( __( '%1$s error (HTTP %2$d).', 'approvia' ), $label, $code ) );
 		}
 
 		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
@@ -359,7 +359,7 @@ class BIA_Image {
 			}
 		}
 
-		$used  = array_map( 'strval', (array) get_option( 'bia_used_stock', array() ) );
+		$used  = array_map( 'strval', (array) get_option( 'approvia_used_stock', array() ) );
 		$fresh = array();
 		foreach ( $photos as $photo ) {
 			$photo['provider'] = $provider;
@@ -389,7 +389,7 @@ class BIA_Image {
 			$photo['download'],
 			array(
 				'timeout'    => 60,
-				'user-agent' => 'BlogConIA/' . BIA_VERSION . ' (WordPress plugin)',
+				'user-agent' => 'Approvia/' . APPROVIA_VERSION . ' (WordPress plugin)',
 			)
 		);
 		if ( is_wp_error( $response ) ) {
@@ -397,7 +397,7 @@ class BIA_Image {
 		}
 		if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 			/* translators: %s: proveedor. */
-			return new WP_Error( 'bia_stock_download', sprintf( __( 'No se pudo descargar la foto de %s.', 'blog-ia-gemini' ), $photo['label'] ) );
+			return new WP_Error( 'approvia_stock_download', sprintf( __( 'The photo could not be downloaded from %s.', 'approvia' ), $photo['label'] ) );
 		}
 		$mime = strtok( (string) wp_remote_retrieve_header( $response, 'content-type' ), ';' );
 
@@ -410,24 +410,24 @@ class BIA_Image {
 			return $attachment_id;
 		}
 
-		update_post_meta( $attachment_id, '_bia_stock_source', $photo['provider'] );
-		update_post_meta( $attachment_id, '_bia_stock_id', sanitize_text_field( $photo['id'] ) );
-		update_post_meta( $attachment_id, '_bia_stock_url', esc_url_raw( $photo['page_url'] ) );
-		update_post_meta( $attachment_id, '_bia_stock_author', $author );
+		update_post_meta( $attachment_id, '_approvia_stock_source', $photo['provider'] );
+		update_post_meta( $attachment_id, '_approvia_stock_id', sanitize_text_field( $photo['id'] ) );
+		update_post_meta( $attachment_id, '_approvia_stock_url', esc_url_raw( $photo['page_url'] ) );
+		update_post_meta( $attachment_id, '_approvia_stock_author', $author );
 		if ( $photo['license'] ) {
-			update_post_meta( $attachment_id, '_bia_stock_license', sanitize_text_field( $photo['license'] ) );
+			update_post_meta( $attachment_id, '_approvia_stock_license', sanitize_text_field( $photo['license'] ) );
 		}
 
-		$used   = (array) get_option( 'bia_used_stock', array() );
+		$used   = (array) get_option( 'approvia_used_stock', array() );
 		$used[] = $photo['provider'] . ':' . $photo['id'];
-		update_option( 'bia_used_stock', array_slice( array_values( array_unique( array_map( 'strval', $used ) ) ), -300 ), false );
+		update_option( 'approvia_used_stock', array_slice( array_values( array_unique( array_map( 'strval', $used ) ) ), -300 ), false );
 
 		// Las licencias Creative Commons (Openverse) obligan a citar autor y licencia.
-		if ( BIA_Settings::get( 'stock_credit' ) || 'openverse' === $photo['provider'] ) {
+		if ( Approvia_Settings::get( 'stock_credit' ) || 'openverse' === $photo['provider'] ) {
 			$post = get_post( $post_id );
 			// Se guarda directamente para que los filtros de contenido no quiten los atributos del enlace.
 			global $wpdb;
-			$wpdb->update( $wpdb->posts, array( 'post_content' => $post->post_content . "\n<p class=\"bia-photo-credit\"><small>" . self::credit( $photo, true ) . '</small></p>' ), array( 'ID' => $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->update( $wpdb->posts, array( 'post_content' => $post->post_content . "\n<p class=\"approvia-photo-credit\"><small>" . self::credit( $photo, true ) . '</small></p>' ), array( 'ID' => $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			clean_post_cache( $post_id );
 		}
 
@@ -447,13 +447,13 @@ class BIA_Image {
 			return $html && $url ? '<a href="' . esc_url( $url ) . '" rel="nofollow noopener" target="_blank">' . $text . '</a>' : $text;
 		};
 
-		$author = '' !== trim( (string) $photo['author'] ) ? $photo['author'] : __( 'autor desconocido', 'blog-ia-gemini' );
+		$author = '' !== trim( (string) $photo['author'] ) ? $photo['author'] : __( 'unknown author', 'approvia' );
 
 		if ( 'openverse' === $photo['provider'] ) {
-			$title = '' !== trim( (string) $photo['title'] ) ? '«' . $photo['title'] . '»' : __( 'Foto', 'blog-ia-gemini' );
+			$title = '' !== trim( (string) $photo['title'] ) ? '«' . $photo['title'] . '»' : __( 'Photo', 'approvia' );
 			return sprintf(
 				/* translators: 1: título, 2: autor, 3: licencia. */
-				__( '%1$s de %2$s, con licencia %3$s', 'blog-ia-gemini' ),
+				__( '%1$s by %2$s, licensed under %3$s', 'approvia' ),
 				$link( $photo['page_url'], $title ),
 				$link( $photo['author_url'], $author ),
 				$link( isset( $photo['license_url'] ) ? $photo['license_url'] : '', $photo['license'] )
@@ -462,7 +462,7 @@ class BIA_Image {
 
 		return sprintf(
 			/* translators: 1: autor, 2: banco de imágenes. */
-			__( 'Foto de %1$s en %2$s', 'blog-ia-gemini' ),
+			__( 'Photo by %1$s on %2$s', 'approvia' ),
 			$link( $photo['author_url'], $author ),
 			$link( $photo['page_url'], $photo['label'] )
 		);
@@ -495,14 +495,14 @@ class BIA_Image {
 
 		$upload = wp_upload_bits( $filename, null, $image['data'] );
 		if ( ! empty( $upload['error'] ) ) {
-			return new WP_Error( 'bia_upload', $upload['error'] );
+			return new WP_Error( 'approvia_upload', $upload['error'] );
 		}
 
 		// Comprueba que realmente es una imagen.
 		$check = wp_check_filetype_and_ext( $upload['file'], $filename );
 		if ( empty( $check['type'] ) || 0 !== strpos( $check['type'], 'image/' ) ) {
 			wp_delete_file( $upload['file'] );
-			return new WP_Error( 'bia_not_image', __( 'El archivo generado no es una imagen válida.', 'blog-ia-gemini' ) );
+			return new WP_Error( 'approvia_not_image', __( 'The generated file is not a valid image.', 'approvia' ) );
 		}
 
 		$alt   = isset( $article['image_alt'] ) ? sanitize_text_field( $article['image_alt'] ) : '';
@@ -529,7 +529,7 @@ class BIA_Image {
 		wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $upload['file'] ) );
 
 		update_post_meta( $attachment_id, '_wp_attachment_image_alt', $alt );
-		update_post_meta( $attachment_id, '_bia_generated', 1 );
+		update_post_meta( $attachment_id, '_approvia_generated', 1 );
 		set_post_thumbnail( $post_id, $attachment_id );
 
 		return $attachment_id;

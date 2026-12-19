@@ -4,7 +4,7 @@
  *
  * Documentación: https://ai.google.dev/gemini-api/docs
  *
- * @package BlogIAGemini
+ * @package Approvia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Llama a los modelos de texto e imagen de Gemini.
  */
-class BIA_Gemini_Client {
+class Approvia_Gemini_Client {
 
 	/**
 	 * Clave de API.
@@ -33,12 +33,12 @@ class BIA_Gemini_Client {
 	}
 
 	/**
-	 * URL base de la API. Se puede cambiar con el filtro `bia_gemini_api_base`.
+	 * URL base de la API. Se puede cambiar con el filtro `approvia_gemini_api_base`.
 	 *
 	 * @return string
 	 */
 	private function base_url() {
-		return untrailingslashit( apply_filters( 'bia_gemini_api_base', 'https://generativelanguage.googleapis.com/v1beta' ) );
+		return untrailingslashit( apply_filters( 'approvia_gemini_api_base', 'https://generativelanguage.googleapis.com/v1beta' ) );
 	}
 
 	/**
@@ -102,10 +102,10 @@ class BIA_Gemini_Client {
 			if ( is_array( $data ) ) {
 				return $data;
 			}
-			$last_error = new WP_Error( 'bia_bad_json', __( 'Gemini no devolvió un JSON válido.', 'blog-ia-gemini' ) );
+			$last_error = new WP_Error( 'approvia_bad_json', __( 'Gemini did not return valid JSON.', 'approvia' ) );
 		}
 
-		return $last_error ? $last_error : new WP_Error( 'bia_unknown', __( 'Error desconocido al llamar a Gemini.', 'blog-ia-gemini' ) );
+		return $last_error ? $last_error : new WP_Error( 'approvia_unknown', __( 'Unknown error calling Gemini.', 'approvia' ) );
 	}
 
 	/**
@@ -156,7 +156,7 @@ class BIA_Gemini_Client {
 			if ( $image ) {
 				return $image;
 			}
-			$last_error = new WP_Error( 'bia_no_image', __( 'El modelo de imagen no devolvió ninguna imagen.', 'blog-ia-gemini' ) );
+			$last_error = new WP_Error( 'approvia_no_image', __( 'The image model returned no image.', 'approvia' ) );
 		}
 
 		return $last_error;
@@ -183,7 +183,7 @@ class BIA_Gemini_Client {
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}
-		return '' !== $this->extract_text( $response ) ? true : new WP_Error( 'bia_empty', __( 'Respuesta vacía.', 'blog-ia-gemini' ) );
+		return '' !== $this->extract_text( $response ) ? true : new WP_Error( 'approvia_empty', __( 'Empty response.', 'approvia' ) );
 	}
 
 	/**
@@ -195,7 +195,7 @@ class BIA_Gemini_Client {
 	 */
 	private function request( $model, array $body ) {
 		if ( '' === $this->api_key ) {
-			return new WP_Error( 'bia_no_key', __( 'Falta la clave de API de Gemini.', 'blog-ia-gemini' ) );
+			return new WP_Error( 'approvia_no_key', __( 'The Gemini API key is missing.', 'approvia' ) );
 		}
 
 		$url = sprintf( '%s/models/%s:generateContent', $this->base_url(), rawurlencode( $model ) );
@@ -203,7 +203,7 @@ class BIA_Gemini_Client {
 		$response = wp_remote_post(
 			$url,
 			array(
-				'timeout' => (int) apply_filters( 'bia_gemini_timeout', 180 ),
+				'timeout' => (int) apply_filters( 'approvia_gemini_timeout', 180 ),
 				'headers' => array(
 					'Content-Type'   => 'application/json',
 					'x-goog-api-key' => $this->api_key,
@@ -222,16 +222,16 @@ class BIA_Gemini_Client {
 		if ( $code < 200 || $code >= 300 ) {
 			$message = isset( $data['error']['message'] ) ? $data['error']['message'] : 'HTTP ' . $code;
 			/* translators: 1: modelo, 2: mensaje de error. */
-			return new WP_Error( 'bia_http', sprintf( __( 'Error de Gemini (%1$s): %2$s', 'blog-ia-gemini' ), $model, $message ), $code );
+			return new WP_Error( 'approvia_http', sprintf( __( 'Gemini error (%1$s): %2$s', 'approvia' ), $model, $message ), $code );
 		}
 
 		if ( ! is_array( $data ) ) {
-			return new WP_Error( 'bia_bad_response', __( 'Respuesta de Gemini no válida.', 'blog-ia-gemini' ) );
+			return new WP_Error( 'approvia_bad_response', __( 'Invalid Gemini response.', 'approvia' ) );
 		}
 
 		if ( empty( $data['candidates'] ) && isset( $data['promptFeedback']['blockReason'] ) ) {
 			/* translators: %s: motivo del bloqueo. */
-			return new WP_Error( 'bia_blocked', sprintf( __( 'Gemini bloqueó la petición: %s', 'blog-ia-gemini' ), $data['promptFeedback']['blockReason'] ) );
+			return new WP_Error( 'approvia_blocked', sprintf( __( 'Gemini blocked the request: %s', 'approvia' ), $data['promptFeedback']['blockReason'] ) );
 		}
 
 		return $data;

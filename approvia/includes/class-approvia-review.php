@@ -2,7 +2,7 @@
 /**
  * Email de revisión y enlaces seguros de aprobación.
  *
- * @package BlogIAGemini
+ * @package Approvia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,9 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   descartar exige pulsar un botón (POST con nonce). Así los antivirus y
  *   previsualizadores de correo que abren enlaces no publican nada por error.
  */
-class BIA_Review {
+class Approvia_Review {
 
-	const ACTION = 'bia_review';
+	const ACTION = 'approvia_review';
 
 	/**
 	 * Hooks.
@@ -30,6 +30,11 @@ class BIA_Review {
 	public static function init() {
 		add_action( 'admin_post_' . self::ACTION, array( __CLASS__, 'handle' ) );
 		add_action( 'admin_post_nopriv_' . self::ACTION, array( __CLASS__, 'handle' ) );
+		// Enlaces de emails enviados por el plugin anterior, cuando ya está desactivado.
+		if ( ! class_exists( 'BIA_Review' ) ) {
+			add_action( 'admin_post_bia_review', array( __CLASS__, 'handle' ) );
+			add_action( 'admin_post_nopriv_bia_review', array( __CLASS__, 'handle' ) );
+		}
 		add_action( 'transition_post_status', array( __CLASS__, 'invalidate_on_status_change' ), 10, 3 );
 	}
 
@@ -41,9 +46,9 @@ class BIA_Review {
 	 */
 	private static function create_token( $post_id ) {
 		$token = wp_generate_password( 43, false, false );
-		$days  = max( 1, (int) BIA_Settings::get( 'link_expiry_days' ) );
-		update_post_meta( $post_id, '_bia_review_token', self::hash( $token ) );
-		update_post_meta( $post_id, '_bia_review_expires', time() + $days * DAY_IN_SECONDS );
+		$days  = max( 1, (int) Approvia_Settings::get( 'link_expiry_days' ) );
+		update_post_meta( $post_id, '_approvia_review_token', self::hash( $token ) );
+		update_post_meta( $post_id, '_approvia_review_expires', time() + $days * DAY_IN_SECONDS );
 		return $token;
 	}
 
@@ -65,14 +70,14 @@ class BIA_Review {
 	 * @return true|WP_Error
 	 */
 	private static function verify_token( $post_id, $token ) {
-		$stored  = (string) get_post_meta( $post_id, '_bia_review_token', true );
-		$expires = (int) get_post_meta( $post_id, '_bia_review_expires', true );
+		$stored  = (string) get_post_meta( $post_id, '_approvia_review_token', true );
+		$expires = (int) get_post_meta( $post_id, '_approvia_review_expires', true );
 
 		if ( '' === $stored || '' === (string) $token || ! hash_equals( $stored, self::hash( $token ) ) ) {
-			return new WP_Error( 'bia_invalid', __( 'El enlace no es válido o ya se ha utilizado.', 'blog-ia-gemini' ) );
+			return new WP_Error( 'approvia_invalid', __( 'The link is not valid or has already been used.', 'approvia' ) );
 		}
 		if ( $expires && time() > $expires ) {
-			return new WP_Error( 'bia_expired', __( 'El enlace ha caducado. Revisa la entrada desde el escritorio de WordPress.', 'blog-ia-gemini' ) );
+			return new WP_Error( 'approvia_expired', __( 'The link has expired. Review the post from the WordPress dashboard.', 'approvia' ) );
 		}
 		return true;
 	}
@@ -83,8 +88,8 @@ class BIA_Review {
 	 * @param int $post_id Entrada.
 	 */
 	private static function clear_token( $post_id ) {
-		delete_post_meta( $post_id, '_bia_review_token' );
-		delete_post_meta( $post_id, '_bia_review_expires' );
+		delete_post_meta( $post_id, '_approvia_review_token' );
+		delete_post_meta( $post_id, '_approvia_review_expires' );
 	}
 
 	/**
@@ -95,7 +100,7 @@ class BIA_Review {
 	 * @param WP_Post $post       Entrada.
 	 */
 	public static function invalidate_on_status_change( $new_status, $old_status, $post ) {
-		if ( in_array( $new_status, array( 'publish', 'future', 'trash' ), true ) && get_post_meta( $post->ID, '_bia_review_token', true ) ) {
+		if ( in_array( $new_status, array( 'publish', 'future', 'trash' ), true ) && get_post_meta( $post->ID, '_approvia_review_token', true ) ) {
 			self::clear_token( $post->ID );
 		}
 	}
@@ -137,11 +142,11 @@ class BIA_Review {
 		$approve_url = self::url( $post_id, $token, 'approve' );
 		$reject_url  = self::url( $post_id, $token, 'reject' );
 		$edit_url    = admin_url( 'post.php?post=' . (int) $post_id . '&action=edit' );
-		$days        = (int) BIA_Settings::get( 'link_expiry_days' );
+		$days        = (int) Approvia_Settings::get( 'link_expiry_days' );
 
-		$seo_title = get_post_meta( $post_id, '_bia_seo_title', true );
-		$meta_desc = get_post_meta( $post_id, '_bia_meta_description', true );
-		$keyword   = get_post_meta( $post_id, '_bia_focus_keyword', true );
+		$seo_title = get_post_meta( $post_id, '_approvia_seo_title', true );
+		$meta_desc = get_post_meta( $post_id, '_approvia_meta_description', true );
+		$keyword   = get_post_meta( $post_id, '_approvia_focus_keyword', true );
 		$image     = get_the_post_thumbnail_url( $post_id, 'large' );
 		$thumb_id  = get_post_thumbnail_id( $post_id );
 		$alt       = $thumb_id ? get_post_meta( $thumb_id, '_wp_attachment_image_alt', true ) : '';
@@ -157,10 +162,10 @@ class BIA_Review {
 		};
 
 		$html  = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:720px;margin:0 auto;color:#222;line-height:1.55">';
-		$html .= '<p style="color:#666">' . esc_html__( 'Nueva entrada generada con IA para revisar en', 'blog-ia-gemini' ) . ' <strong>' . esc_html( get_bloginfo( 'name' ) ) . '</strong>.</p>';
-		$html .= '<div>' . $button( $approve_url, __( '✔ Aprobar y publicar', 'blog-ia-gemini' ), '#1e8e3e' ) . $button( $edit_url, __( '✎ Editar en WordPress', 'blog-ia-gemini' ), '#2271b1' ) . $button( $reject_url, __( '✖ Descartar', 'blog-ia-gemini' ), '#b32d2e' ) . '</div>';
+		$html .= '<p style="color:#666">' . esc_html__( 'New AI-generated post to review on', 'approvia' ) . ' <strong>' . esc_html( get_bloginfo( 'name' ) ) . '</strong>.</p>';
+		$html .= '<div>' . $button( $approve_url, __( 'Approve and publish', 'approvia' ), '#1e8e3e' ) . $button( $edit_url, __( 'Edit in WordPress', 'approvia' ), '#2271b1' ) . $button( $reject_url, __( 'Discard', 'approvia' ), '#b32d2e' ) . '</div>';
 		/* translators: %d: días. */
-		$html .= '<p style="font-size:12px;color:#888">' . esc_html( sprintf( __( 'Los enlaces de aprobar y descartar son de un solo uso y caducan en %d días. Al abrirlos se pide confirmación.', 'blog-ia-gemini' ), $days ) ) . '</p>';
+		$html .= '<p style="font-size:12px;color:#888">' . esc_html( sprintf( __( 'The approve and discard links can be used once and expire in %d days. Opening them asks for confirmation.', 'approvia' ), $days ) ) . '</p>';
 		if ( $note ) {
 			$html .= '<p style="background:#fcf0f1;border-left:4px solid #b32d2e;padding:8px 12px">' . esc_html( $note ) . '</p>';
 		}
@@ -168,28 +173,28 @@ class BIA_Review {
 		if ( $image ) {
 			$html .= '<img src="' . esc_url( $image ) . '" alt="' . esc_attr( $alt ) . '" style="max-width:100%;height:auto;border-radius:6px" />';
 		}
-		$html .= '<h3 style="margin-top:24px">' . esc_html__( 'Datos SEO', 'blog-ia-gemini' ) . '</h3>';
+		$html .= '<h3 style="margin-top:24px">' . esc_html__( 'SEO data', 'approvia' ) . '</h3>';
 		$html .= '<table style="border-collapse:collapse;width:100%;font-size:14px">';
-		$html .= $row( __( 'Título SEO', 'blog-ia-gemini' ), $seo_title . ' (' . self::len( $seo_title ) . ' car.)' );
-		$html .= $row( __( 'Meta descripción', 'blog-ia-gemini' ), $meta_desc . ' (' . self::len( $meta_desc ) . ' car.)' );
-		$html .= $row( __( 'Palabra clave', 'blog-ia-gemini' ), $keyword );
-		$html .= $row( __( 'Slug', 'blog-ia-gemini' ), $post->post_name );
-		$html .= $row( __( 'Categoría', 'blog-ia-gemini' ), implode( ', ', (array) $cats ) );
-		$html .= $row( __( 'Etiquetas', 'blog-ia-gemini' ), implode( ', ', (array) $tags ) );
-		$html .= $row( __( 'Texto alternativo imagen', 'blog-ia-gemini' ), $alt );
-		$html .= $row( __( 'Palabras', 'blog-ia-gemini' ), (string) $words );
-		$html .= $row( __( 'Plugin SEO detectado', 'blog-ia-gemini' ), BIA_SEO::active_plugin_label() );
+		$html .= $row( __( 'SEO title', 'approvia' ), $seo_title . ' (' . sprintf( /* translators: %d: number of characters. */ _n( '%d character', '%d characters', self::len( $seo_title ), 'approvia' ), self::len( $seo_title ) ) . ')' );
+		$html .= $row( __( 'Meta description', 'approvia' ), $meta_desc . ' (' . sprintf( /* translators: %d: number of characters. */ _n( '%d character', '%d characters', self::len( $meta_desc ), 'approvia' ), self::len( $meta_desc ) ) . ')' );
+		$html .= $row( __( 'Focus keyword', 'approvia' ), $keyword );
+		$html .= $row( __( 'Slug', 'approvia' ), $post->post_name );
+		$html .= $row( __( 'Category', 'approvia' ), implode( ', ', (array) $cats ) );
+		$html .= $row( __( 'Tags', 'approvia' ), implode( ', ', (array) $tags ) );
+		$html .= $row( __( 'Image alt text', 'approvia' ), $alt );
+		$html .= $row( __( 'Words', 'approvia' ), (string) $words );
+		$html .= $row( __( 'Detected SEO plugin', 'approvia' ), Approvia_SEO::active_plugin_label() );
 		$html .= '</table>';
-		$html .= '<h3 style="margin-top:24px">' . esc_html__( 'Contenido', 'blog-ia-gemini' ) . '</h3>';
+		$html .= '<h3 style="margin-top:24px">' . esc_html__( 'Content', 'approvia' ) . '</h3>';
 		$html .= '<div style="border:1px solid #ddd;border-radius:6px;padding:16px 20px">' . wp_kses_post( wpautop( $post->post_content ) ) . '</div>';
-		$html .= '<div style="margin-top:24px">' . $button( $approve_url, __( '✔ Aprobar y publicar', 'blog-ia-gemini' ), '#1e8e3e' ) . $button( $edit_url, __( '✎ Editar en WordPress', 'blog-ia-gemini' ), '#2271b1' ) . $button( $reject_url, __( '✖ Descartar', 'blog-ia-gemini' ), '#b32d2e' ) . '</div>';
+		$html .= '<div style="margin-top:24px">' . $button( $approve_url, __( 'Approve and publish', 'approvia' ), '#1e8e3e' ) . $button( $edit_url, __( 'Edit in WordPress', 'approvia' ), '#2271b1' ) . $button( $reject_url, __( 'Discard', 'approvia' ), '#b32d2e' ) . '</div>';
 		$html .= '</div>';
 
 		/* translators: 1: nombre del sitio, 2: título. */
-		$subject = sprintf( __( '[%1$s] Revisa la nueva entrada: %2$s', 'blog-ia-gemini' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES ) );
+		$subject = sprintf( __( '[%1$s] Review the new post: %2$s', 'approvia' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES ) );
 
-		$sent = wp_mail( BIA_Settings::review_email(), $subject, $html, array( 'Content-Type: text/html; charset=UTF-8' ) );
-		update_post_meta( $post_id, '_bia_review_sent', $sent ? time() : 0 );
+		$sent = wp_mail( Approvia_Settings::review_email(), $subject, $html, array( 'Content-Type: text/html; charset=UTF-8' ) );
+		update_post_meta( $post_id, '_approvia_review_sent', $sent ? time() : 0 );
 		return (bool) $sent;
 	}
 
@@ -217,64 +222,64 @@ class BIA_Review {
 		header( 'X-Robots-Tag: noindex, nofollow' );
 
 		$post = $post_id ? get_post( $post_id ) : null;
-		if ( ! $post || 'post' !== $post->post_type || ! get_post_meta( $post_id, '_bia_generated', true ) ) {
-			self::page( __( 'Entrada no encontrada', 'blog-ia-gemini' ), '<p>' . esc_html__( 'La entrada no existe.', 'blog-ia-gemini' ) . '</p>', 404 );
+		if ( ! $post || 'post' !== $post->post_type || ! get_post_meta( $post_id, '_approvia_generated', true ) ) {
+			self::page( __( 'Post not found', 'approvia' ), '<p>' . esc_html__( 'The post does not exist.', 'approvia' ) . '</p>', 404 );
 		}
 
 		if ( 'publish' === $post->post_status ) {
-			self::page( __( 'Ya publicada', 'blog-ia-gemini' ), '<p>' . esc_html__( 'Esta entrada ya está publicada.', 'blog-ia-gemini' ) . '</p><p><a class="button" href="' . esc_url( get_permalink( $post ) ) . '">' . esc_html__( 'Ver entrada', 'blog-ia-gemini' ) . '</a></p>' );
+			self::page( __( 'Already published', 'approvia' ), '<p>' . esc_html__( 'This post is already published.', 'approvia' ) . '</p><p><a class="button" href="' . esc_url( get_permalink( $post ) ) . '">' . esc_html__( 'View post', 'approvia' ) . '</a></p>' );
 		}
 
 		$valid = self::verify_token( $post_id, $token );
 		if ( is_wp_error( $valid ) ) {
-			self::page( __( 'Enlace no válido', 'blog-ia-gemini' ), '<p>' . esc_html( $valid->get_error_message() ) . '</p>', 403 );
+			self::page( __( 'Invalid link', 'approvia' ), '<p>' . esc_html( $valid->get_error_message() ) . '</p>', 403 );
 		}
 
 		if ( ! in_array( $post->post_status, array( 'draft', 'pending' ), true ) ) {
-			self::page( __( 'No disponible', 'blog-ia-gemini' ), '<p>' . esc_html__( 'Esta entrada ya no está pendiente de revisión.', 'blog-ia-gemini' ) . '</p>', 409 );
+			self::page( __( 'Not available', 'approvia' ), '<p>' . esc_html__( 'This post is no longer pending review.', 'approvia' ) . '</p>', 409 );
 		}
 
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
 
 		// GET: solo página de confirmación.
 		if ( 'POST' !== $method ) {
-			$label = 'approve' === $decision ? __( 'Sí, publicar ahora', 'blog-ia-gemini' ) : __( 'Sí, descartar (mover a la papelera)', 'blog-ia-gemini' );
-			$body  = '<p>' . ( 'approve' === $decision ? esc_html__( '¿Quieres publicar esta entrada?', 'blog-ia-gemini' ) : esc_html__( '¿Quieres descartar esta entrada?', 'blog-ia-gemini' ) ) . '</p>';
+			$label = 'approve' === $decision ? __( 'Yes, publish now', 'approvia' ) : __( 'Yes, discard (move to trash)', 'approvia' );
+			$body  = '<p>' . ( 'approve' === $decision ? esc_html__( 'Do you want to publish this post?', 'approvia' ) : esc_html__( 'Do you want to discard this post?', 'approvia' ) ) . '</p>';
 			$body .= '<p><strong>' . esc_html( get_the_title( $post ) ) . '</strong></p>';
 			$body .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			$body .= '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '" />';
 			$body .= '<input type="hidden" name="post" value="' . (int) $post_id . '" />';
 			$body .= '<input type="hidden" name="token" value="' . esc_attr( $token ) . '" />';
 			$body .= '<input type="hidden" name="decision" value="' . esc_attr( $decision ) . '" />';
-			$body .= wp_nonce_field( 'bia_review_' . $post_id, '_bia_nonce', false, false );
+			$body .= wp_nonce_field( 'approvia_review_' . $post_id, '_approvia_nonce', false, false );
 			$body .= '<p><button type="submit" class="button button-large">' . esc_html( $label ) . '</button></p>';
 			$body .= '</form>';
-			$body .= '<p><a href="' . esc_url( admin_url( 'post.php?post=' . (int) $post_id . '&action=edit' ) ) . '">' . esc_html__( 'Prefiero editarla antes en WordPress', 'blog-ia-gemini' ) . '</a></p>';
-			self::page( __( 'Confirmar', 'blog-ia-gemini' ), $body );
+			$body .= '<p><a href="' . esc_url( admin_url( 'post.php?post=' . (int) $post_id . '&action=edit' ) ) . '">' . esc_html__( 'I\'d rather edit it in WordPress first', 'approvia' ) . '</a></p>';
+			self::page( __( 'Confirm', 'approvia' ), $body );
 		}
 
 		// POST: comprobar nonce y ejecutar.
-		if ( ! isset( $_POST['_bia_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_bia_nonce'] ) ), 'bia_review_' . $post_id ) ) {
-			self::page( __( 'Sesión caducada', 'blog-ia-gemini' ), '<p>' . esc_html__( 'La página de confirmación ha caducado. Vuelve a abrir el enlace del email.', 'blog-ia-gemini' ) . '</p>', 403 );
+		if ( ! isset( $_POST['_approvia_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_approvia_nonce'] ) ), 'approvia_review_' . $post_id ) ) {
+			self::page( __( 'Session expired', 'approvia' ), '<p>' . esc_html__( 'The confirmation page has expired. Open the link in the email again.', 'approvia' ) . '</p>', 403 );
 		}
 
 		self::clear_token( $post_id );
 
 		if ( 'reject' === $decision ) {
 			wp_trash_post( $post_id );
-			BIA_Logger::log( 'info', sprintf( 'Entrada descartada desde el email: "%s" (ID %d).', get_the_title( $post ), $post_id ) );
-			self::page( __( 'Entrada descartada', 'blog-ia-gemini' ), '<p>' . esc_html__( 'La entrada se ha movido a la papelera.', 'blog-ia-gemini' ) . '</p>' );
+			Approvia_Logger::log( 'info', /* translators: 1: post title, 2: post ID. */ sprintf( __( 'Post discarded from the email: "%1$s" (ID %2$d).', 'approvia' ), get_the_title( $post ), $post_id ) );
+			self::page( __( 'Post discarded', 'approvia' ), '<p>' . esc_html__( 'The post has been moved to the trash.', 'approvia' ) . '</p>' );
 		}
 
 		$result = self::publish( $post_id );
 		if ( is_wp_error( $result ) ) {
-			self::page( __( 'Error', 'blog-ia-gemini' ), '<p>' . esc_html( $result->get_error_message() ) . '</p>', 500 );
+			self::page( __( 'Error', 'approvia' ), '<p>' . esc_html( $result->get_error_message() ) . '</p>', 500 );
 		}
 
-		BIA_Logger::log( 'info', sprintf( 'Entrada aprobada y publicada desde el email: "%s" (ID %d).', get_the_title( $post ), $post_id ) );
+		Approvia_Logger::log( 'info', /* translators: 1: post title, 2: post ID. */ sprintf( __( 'Post approved and published from the email: "%1$s" (ID %2$d).', 'approvia' ), get_the_title( $post ), $post_id ) );
 		self::page(
-			__( 'Entrada publicada', 'blog-ia-gemini' ),
-			'<p>' . esc_html__( '¡Listo! La entrada ya está publicada.', 'blog-ia-gemini' ) . '</p><p><a class="button" href="' . esc_url( get_permalink( $post_id ) ) . '">' . esc_html__( 'Ver entrada', 'blog-ia-gemini' ) . '</a></p>'
+			__( 'Post published', 'approvia' ),
+			'<p>' . esc_html__( 'Done! The post is now published.', 'approvia' ) . '</p><p><a class="button" href="' . esc_url( get_permalink( $post_id ) ) . '">' . esc_html__( 'View post', 'approvia' ) . '</a></p>'
 		);
 	}
 
@@ -287,9 +292,9 @@ class BIA_Review {
 	public static function publish( $post_id ) {
 		$slug = get_post_field( 'post_name', $post_id );
 		if ( '' === $slug ) {
-			$slug = (string) get_post_meta( $post_id, '_bia_slug', true );
+			$slug = (string) get_post_meta( $post_id, '_approvia_slug', true );
 		}
-		return wp_update_post(
+		$result = wp_update_post(
 			array(
 				'ID'            => $post_id,
 				'post_name'     => $slug,
@@ -300,6 +305,15 @@ class BIA_Review {
 			),
 			true
 		);
+		if ( ! is_wp_error( $result ) ) {
+			/**
+			 * Fires after a generated post is approved and published from the review email.
+			 *
+			 * @param int $post_id Post ID.
+			 */
+			do_action( 'approvia_post_approved', $post_id );
+		}
+		return $result;
 	}
 
 	/**

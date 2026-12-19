@@ -2,7 +2,7 @@
 /**
  * Registro sencillo de actividad (últimas 50 entradas).
  *
- * @package BlogIAGemini
+ * @package Approvia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -10,11 +10,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Guarda un historial corto en la opción `bia_log`.
+ * Guarda un historial corto en la opción `approvia_log`.
  */
-class BIA_Logger {
+class Approvia_Logger {
 
-	const OPTION = 'bia_log';
+	const OPTION = 'approvia_log';
 	const MAX    = 50;
 
 	/**
@@ -39,7 +39,7 @@ class BIA_Logger {
 		update_option( self::OPTION, array_slice( $log, 0, self::MAX ), false );
 
 		if ( 'error' === $level && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-			error_log( '[Blog con IA] ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( '[Approvia] ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
 	}
 

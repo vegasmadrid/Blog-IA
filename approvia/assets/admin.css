@@ -1,0 +1,7 @@
+/* Approvia admin styles. */
+.approvia-settings .approvia-section{background:#fff;border:1px solid #dcdcde;border-radius:6px;padding:4px 20px 8px;margin:18px 0;max-width:1100px}
+.approvia-settings .approvia-section > h2{font-size:1.25em;margin:16px 0 4px}
+.approvia-settings .approvia-section > p.approvia-intro{color:#50575e;margin:0 0 4px}
+.approvia-settings .approvia-sub th{padding-bottom:0}
+.approvia-settings .approvia-sub h3{margin:10px 0 0;font-size:1.05em}
+.approvia-settings .approvia-status td,.approvia-settings .approvia-status th{padding:4px 10px}

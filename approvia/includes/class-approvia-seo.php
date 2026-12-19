@@ -2,7 +2,7 @@
 /**
  * Integración SEO: Yoast SEO, Rank Math, SEOPress o metaetiquetas propias.
  *
- * @package BlogIAGemini
+ * @package Approvia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Guarda los datos SEO generados en el plugin de SEO activo.
  */
-class BIA_SEO {
+class Approvia_SEO {
 
 	/**
 	 * Engancha la salida de metaetiquetas propias.
@@ -50,7 +50,7 @@ class BIA_SEO {
 			'yoast'    => 'Yoast SEO',
 			'rankmath' => 'Rank Math',
 			'seopress' => 'SEOPress',
-			'none'     => __( 'Ninguno (el plugin añadirá su propia meta descripción)', 'blog-ia-gemini' ),
+			'none'     => __( 'None (the plugin will add its own meta description)', 'approvia' ),
 		);
 		return $labels[ self::active_plugin() ];
 	}
@@ -70,9 +70,9 @@ class BIA_SEO {
 		$keyword  = isset( $seo['focus_keyword'] ) ? sanitize_text_field( $seo['focus_keyword'] ) : '';
 		$keywords = isset( $seo['secondary_keywords'] ) && is_array( $seo['secondary_keywords'] ) ? array_map( 'sanitize_text_field', $seo['secondary_keywords'] ) : array();
 
-		update_post_meta( $post_id, '_bia_seo_title', $title );
-		update_post_meta( $post_id, '_bia_meta_description', $desc );
-		update_post_meta( $post_id, '_bia_focus_keyword', $keyword );
+		update_post_meta( $post_id, '_approvia_seo_title', $title );
+		update_post_meta( $post_id, '_approvia_meta_description', $desc );
+		update_post_meta( $post_id, '_approvia_focus_keyword', $keyword );
 
 		// Yoast SEO.
 		update_post_meta( $post_id, '_yoast_wpseo_title', $title );
@@ -96,11 +96,11 @@ class BIA_SEO {
 	 * @return int ID de la entrada o 0.
 	 */
 	private static function fallback_post_id() {
-		if ( 'none' !== self::active_plugin() || ! is_singular( 'post' ) || ! BIA_Settings::get( 'seo_meta_fallback' ) ) {
+		if ( 'none' !== self::active_plugin() || ! is_singular( 'post' ) || ! Approvia_Settings::get( 'seo_meta_fallback' ) ) {
 			return 0;
 		}
 		$post_id = get_queried_object_id();
-		return get_post_meta( $post_id, '_bia_generated', true ) ? $post_id : 0;
+		return get_post_meta( $post_id, '_approvia_generated', true ) ? $post_id : 0;
 	}
 
 	/**
@@ -111,8 +111,8 @@ class BIA_SEO {
 		if ( ! $post_id ) {
 			return;
 		}
-		$desc  = get_post_meta( $post_id, '_bia_meta_description', true );
-		$title = get_post_meta( $post_id, '_bia_seo_title', true );
+		$desc  = get_post_meta( $post_id, '_approvia_meta_description', true );
+		$title = get_post_meta( $post_id, '_approvia_seo_title', true );
 		$title = $title ? $title : get_the_title( $post_id );
 
 		if ( $desc ) {
@@ -142,7 +142,7 @@ class BIA_SEO {
 		if ( ! $post_id ) {
 			return $title;
 		}
-		$seo_title = get_post_meta( $post_id, '_bia_seo_title', true );
+		$seo_title = get_post_meta( $post_id, '_approvia_seo_title', true );
 		return $seo_title ? $seo_title : $title;
 	}
 }

@@ -2,7 +2,7 @@
 /**
  * Acceso a los ajustes del plugin.
  *
- * @package BlogIAGemini
+ * @package Approvia
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -10,11 +10,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Ajustes guardados en la opción `bia_settings`.
+ * Ajustes guardados en la opción `approvia_settings`.
  */
-class BIA_Settings {
+class Approvia_Settings {
 
-	const OPTION = 'bia_settings';
+	const OPTION = 'approvia_settings';
 
 	/**
 	 * Valores por defecto.
@@ -22,6 +22,7 @@ class BIA_Settings {
 	 * @return array
 	 */
 	public static function defaults() {
+		$es = 0 === strpos( determine_locale(), 'es' );
 		return array(
 			'enabled'            => 0,
 			'text_provider'      => 'gemini',
@@ -35,8 +36,8 @@ class BIA_Settings {
 			'topic_mode'         => 'rotate',
 			'keywords'           => '',
 			'audience'           => '',
-			'tone'               => 'cercano y profesional',
-			'language'           => 'español de España',
+			'tone'               => $es ? 'cercano y profesional' : 'friendly and professional',
+			'language'           => $es ? 'español' : 'English',
 			'word_count'         => 1200,
 			'extra_instructions' => '',
 			'posts_per_day'      => 1,
@@ -58,7 +59,7 @@ class BIA_Settings {
 			'use_openverse'      => 1,
 			'pexels_api_key'     => '',
 			'stock_credit'       => 1,
-			'image_style'        => 'Fotografía realista de alta calidad, luz natural, estilo editorial, sin texto ni marcas de agua.',
+			'image_style'        => 'High-quality realistic photograph, natural light, editorial style, no text or watermarks.',
 			'image_aspect'       => '16:9',
 			'review_email'       => '',
 			'link_expiry_days'   => 7,
@@ -127,61 +128,61 @@ class BIA_Settings {
 	}
 
 	/**
-	 * Clave de API: la constante BIA_GEMINI_API_KEY de wp-config.php tiene prioridad.
+	 * Clave de API: la constante APPROVIA_GEMINI_API_KEY de wp-config.php tiene prioridad.
 	 *
 	 * @return string
 	 */
 	public static function api_key() {
-		if ( defined( 'BIA_GEMINI_API_KEY' ) && BIA_GEMINI_API_KEY ) {
-			return (string) BIA_GEMINI_API_KEY;
+		if ( defined( 'APPROVIA_GEMINI_API_KEY' ) && APPROVIA_GEMINI_API_KEY ) {
+			return (string) APPROVIA_GEMINI_API_KEY;
 		}
 		return (string) self::get( 'api_key' );
 	}
 
 	/**
-	 * ID de cuenta de Cloudflare (constante BIA_CLOUDFLARE_ACCOUNT_ID con prioridad).
+	 * ID de cuenta de Cloudflare (constante APPROVIA_CLOUDFLARE_ACCOUNT_ID con prioridad).
 	 *
 	 * @return string
 	 */
 	public static function cloudflare_account() {
-		if ( defined( 'BIA_CLOUDFLARE_ACCOUNT_ID' ) && BIA_CLOUDFLARE_ACCOUNT_ID ) {
-			return (string) BIA_CLOUDFLARE_ACCOUNT_ID;
+		if ( defined( 'APPROVIA_CLOUDFLARE_ACCOUNT_ID' ) && APPROVIA_CLOUDFLARE_ACCOUNT_ID ) {
+			return (string) APPROVIA_CLOUDFLARE_ACCOUNT_ID;
 		}
 		return (string) self::get( 'cloudflare_account' );
 	}
 
 	/**
-	 * Token de API de Cloudflare (constante BIA_CLOUDFLARE_API_TOKEN con prioridad).
+	 * Token de API de Cloudflare (constante APPROVIA_CLOUDFLARE_API_TOKEN con prioridad).
 	 *
 	 * @return string
 	 */
 	public static function cloudflare_token() {
-		if ( defined( 'BIA_CLOUDFLARE_API_TOKEN' ) && BIA_CLOUDFLARE_API_TOKEN ) {
-			return (string) BIA_CLOUDFLARE_API_TOKEN;
+		if ( defined( 'APPROVIA_CLOUDFLARE_API_TOKEN' ) && APPROVIA_CLOUDFLARE_API_TOKEN ) {
+			return (string) APPROVIA_CLOUDFLARE_API_TOKEN;
 		}
 		return (string) self::get( 'cloudflare_token' );
 	}
 
 	/**
-	 * Clave de Pixabay: la constante BIA_PIXABAY_API_KEY de wp-config.php tiene prioridad.
+	 * Clave de Pixabay: la constante APPROVIA_PIXABAY_API_KEY de wp-config.php tiene prioridad.
 	 *
 	 * @return string
 	 */
 	public static function pixabay_key() {
-		if ( defined( 'BIA_PIXABAY_API_KEY' ) && BIA_PIXABAY_API_KEY ) {
-			return (string) BIA_PIXABAY_API_KEY;
+		if ( defined( 'APPROVIA_PIXABAY_API_KEY' ) && APPROVIA_PIXABAY_API_KEY ) {
+			return (string) APPROVIA_PIXABAY_API_KEY;
 		}
 		return (string) self::get( 'pixabay_api_key' );
 	}
 
 	/**
-	 * Clave de Pexels: la constante BIA_PEXELS_API_KEY de wp-config.php tiene prioridad.
+	 * Clave de Pexels: la constante APPROVIA_PEXELS_API_KEY de wp-config.php tiene prioridad.
 	 *
 	 * @return string
 	 */
 	public static function pexels_key() {
-		if ( defined( 'BIA_PEXELS_API_KEY' ) && BIA_PEXELS_API_KEY ) {
-			return (string) BIA_PEXELS_API_KEY;
+		if ( defined( 'APPROVIA_PEXELS_API_KEY' ) && APPROVIA_PEXELS_API_KEY ) {
+			return (string) APPROVIA_PEXELS_API_KEY;
 		}
 		return (string) self::get( 'pexels_api_key' );
 	}
@@ -231,7 +232,7 @@ class BIA_Settings {
 			$out['api_key'] = '';
 		}
 
-		$providers            = BIA_AI::providers();
+		$providers            = Approvia_AI::providers();
 		$out['text_provider'] = isset( $in['text_provider'] ) && isset( $providers[ $in['text_provider'] ] ) ? $in['text_provider'] : 'gemini';
 		$out['provider_keys'] = array();
 		$out['provider_models'] = array();
@@ -240,7 +241,7 @@ class BIA_Settings {
 		$in_clear             = isset( $in['provider_keys_clear'] ) && is_array( $in['provider_keys_clear'] ) ? $in['provider_keys_clear'] : array();
 		$in_models            = isset( $in['provider_models'] ) && is_array( $in['provider_models'] ) ? $in['provider_models'] : array();
 		foreach ( array_keys( $providers ) as $p ) {
-			if ( 'gemini' === $p ) {
+			if ( 'gemini' === $p || 'wordpress' === $p ) {
 				continue;
 			}
 			$k = isset( $in_keys[ $p ] ) ? trim( sanitize_text_field( wp_unslash( $in_keys[ $p ] ) ) ) : '';
@@ -294,7 +295,7 @@ class BIA_Settings {
 		if ( ! empty( $in['cloudflare_token_clear'] ) ) {
 			$out['cloudflare_token'] = '';
 		}
-		$out['cloudflare_model']   = isset( $in['cloudflare_model'] ) && array_key_exists( $in['cloudflare_model'], BIA_Image::cloudflare_models() ) ? $in['cloudflare_model'] : $d['cloudflare_model'];
+		$out['cloudflare_model']   = isset( $in['cloudflare_model'] ) && array_key_exists( $in['cloudflare_model'], Approvia_Image::cloudflare_models() ) ? $in['cloudflare_model'] : $d['cloudflare_model'];
 		$out['stock_images']       = ( 'stock' === $out['image_mode'] || ( $out['generate_image'] && $out['stock_fallback'] ) ) ? 1 : 0;
 		$out['stock_credit']       = empty( $in['stock_credit'] ) ? 0 : 1;
 		$out['use_openverse']      = empty( $in['use_openverse'] ) ? 0 : 1;
