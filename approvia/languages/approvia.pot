@@ -1,0 +1,1047 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Approvia 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/approvia\n"
+"POT-Creation-Date: 2026-12-19 20:12+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: approvia\n"
+
+#. translators: Plugin Name of the plugin
+#: approvia.php
+msgid "Approvia – AI Blog Posts with Email Approval"
+msgstr ""
+
+#. translators: Description of the plugin
+#: approvia.php
+msgid "Writes an SEO-optimised blog post every day with the AI you choose (free options included), adds a featured image (free AI image or free stock photo) and emails it to you: one click approves and publishes it."
+msgstr ""
+
+#. translators: %s: Plugins screen URL.
+#: includes/class-approvia-admin.php:63
+#, php-format
+msgid "<strong>Approvia</strong> has imported the settings of the old \"Blog con IA\" / \"Blog IA con Gemini\" plugin. <a href=\"%s\">Deactivate the old plugin</a> so posts are not generated twice."
+msgstr ""
+
+#. translators: %s: settings URL.
+#: includes/class-approvia-admin.php:73
+#, php-format
+msgid "Thanks for installing <strong>Approvia</strong>! <a href=\"%s\">Choose your AI and paste a free API key</a> to start receiving daily posts for approval."
+msgstr ""
+
+#: includes/class-approvia-admin.php:90
+msgid "This site uses the Approvia plugin to draft blog posts with artificial intelligence. When a post is generated, the site sends the topic, the blog settings and, when the \"fill in from my website\" feature is used, public text from this website to the AI provider chosen by the administrator (for example Google Gemini, Groq, Mistral, OpenRouter, DeepSeek, OpenAI or Anthropic). Image descriptions or search terms may be sent to Cloudflare, Google, Pixabay, Openverse or Pexels to create or find the featured image. No personal data of visitors is sent to these services."
+msgstr ""
+
+#: includes/class-approvia-admin.php:99
+msgid "Approvia"
+msgstr ""
+
+#: includes/class-approvia-admin.php:109
+msgid "Settings"
+msgstr ""
+
+#: includes/class-approvia-admin.php:188
+msgid "You do not have permission to do this."
+msgstr ""
+
+#: includes/class-approvia-admin.php:192
+msgid "Invalid action."
+msgstr ""
+
+#. translators: 1: título, 2: email.
+#: includes/class-approvia-admin.php:212
+#, php-format
+msgid "Post \"%1$s\" generated and sent to %2$s for review."
+msgstr ""
+
+#. translators: 1: proveedor, 2: modelo.
+#: includes/class-approvia-admin.php:235
+#, php-format
+msgid "Connection to %1$s (%2$s) works."
+msgstr ""
+
+#: includes/class-approvia-admin.php:262
+msgid "The AI returned no suggestions."
+msgstr ""
+
+#. translators: %s: URL.
+#: includes/class-approvia-admin.php:269
+#, php-format
+msgid "Content settings filled in automatically from %s."
+msgstr ""
+
+#. translators: %s: URL.
+#: includes/class-approvia-admin.php:270
+msgid "I read your website and filled in topic, audience, subjects, keywords, tone, language, instructions and image style. Review and adjust them if you like, then click \"Save settings\"."
+msgstr ""
+
+#: includes/class-approvia-admin.php:292
+msgid "To test, first choose \"Cloudflare Workers AI\" or \"Google Gemini\" under \"Featured image\"."
+msgstr ""
+
+#: includes/class-approvia-admin.php:308
+msgid "AI image test"
+msgstr ""
+
+#. translators: %s: URL de la imagen.
+#: includes/class-approvia-admin.php:318
+#, php-format
+msgid "Test image generated. It is in the Media Library: %s"
+msgstr ""
+
+#: includes/class-approvia-admin.php:331
+msgid "There is nothing to undo."
+msgstr ""
+
+#: includes/class-approvia-admin.php:335
+msgid "Previous values restored."
+msgstr ""
+
+#: includes/class-approvia-admin.php:348
+msgid "Review email sent again."
+msgstr ""
+
+#: includes/class-approvia-admin.php:348
+msgid "The email could not be sent."
+msgstr ""
+
+#. translators: %s: nombre de la constante.
+#: includes/class-approvia-admin.php:364
+#, php-format
+msgid "Using the %s constant defined in wp-config.php."
+msgstr ""
+
+#: includes/class-approvia-admin.php:371
+msgid "•••••••• saved (leave empty to keep it)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:374
+msgid "Delete"
+msgstr ""
+
+#: includes/class-approvia-admin.php:407
+msgid "Summary"
+msgstr ""
+
+#: includes/class-approvia-admin.php:409
+msgid "Daily generation"
+msgstr ""
+
+#. translators: %s: fecha.
+#: includes/class-approvia-admin.php:413
+#, php-format
+msgid "On. Next run: %s"
+msgstr ""
+
+#. translators: %s: fecha.
+#: includes/class-approvia-admin.php:415
+msgid "Off (turn it on in \"4. Schedule and review\")"
+msgstr ""
+
+#: includes/class-approvia-admin.php:419
+msgid "Text"
+msgstr ""
+
+#: includes/class-approvia-admin.php:419
+msgid "missing API key"
+msgstr ""
+
+#: includes/class-approvia-admin.php:420
+msgid "Featured image"
+msgstr ""
+
+#: includes/class-approvia-admin.php:421
+msgid "SEO plugin"
+msgstr ""
+
+#: includes/class-approvia-admin.php:422
+msgid "Review emails go to"
+msgstr ""
+
+#: includes/class-approvia-admin.php:425
+msgid "DISABLE_WP_CRON is set: make sure a real server cron calls wp-cron.php."
+msgstr ""
+
+#: includes/class-approvia-admin.php:432
+msgid "Save settings"
+msgstr ""
+
+#: includes/class-approvia-admin.php:436
+msgid "1. AI that writes the posts"
+msgstr ""
+
+#: includes/class-approvia-admin.php:437
+msgid "Choose which AI writes your posts and paste its API key. Prices and free limits change often: check them when you create the key."
+msgstr ""
+
+#: includes/class-approvia-admin.php:440
+msgid "Provider"
+msgstr ""
+
+#: includes/class-approvia-admin.php:448
+msgid "Open Connectors"
+msgstr ""
+
+#: includes/class-approvia-admin.php:448
+msgid "Get a key"
+msgstr ""
+
+#: includes/class-approvia-admin.php:453
+msgid "Google Gemini API key"
+msgstr ""
+
+#: includes/class-approvia-admin.php:454
+msgid "Free at <a href=\"https://aistudio.google.com/apikey\" target=\"_blank\" rel=\"noopener\">Google AI Studio</a>. It also works for images if you choose Gemini in section 2."
+msgstr ""
+
+#: includes/class-approvia-admin.php:457
+msgid "Model"
+msgstr ""
+
+#. translators: %s: proveedor.
+#: includes/class-approvia-admin.php:470
+#, php-format
+msgid "%s API key"
+msgstr ""
+
+#: includes/class-approvia-admin.php:483
+msgid "Save and test connection"
+msgstr ""
+
+#: includes/class-approvia-admin.php:483
+msgid "Saves the key and every setting on this page, then checks that the AI responds."
+msgstr ""
+
+#: includes/class-approvia-admin.php:490
+msgid "2. Featured image"
+msgstr ""
+
+#: includes/class-approvia-admin.php:491
+msgid "How each post gets its image. It is always saved to the Media Library with an SEO-friendly file name and alt text."
+msgstr ""
+
+#: includes/class-approvia-admin.php:494
+msgid "Image source"
+msgstr ""
+
+#: includes/class-approvia-admin.php:501
+msgid "Free: 10,000 \"neurons\" a day with a free Cloudflare account (your site does not need to be on Cloudflare and no card is required)."
+msgstr ""
+
+#: includes/class-approvia-admin.php:502
+msgid "Paid: requires billing enabled in Google AI Studio (a few cents per image). Uses the Gemini key."
+msgstr ""
+
+#: includes/class-approvia-admin.php:503
+msgid "Free: finds a real photo on Pixabay, Openverse or Pexels and adds the author credit when required."
+msgstr ""
+
+#: includes/class-approvia-admin.php:504
+msgid "The post arrives without an image and you add one before approving it."
+msgstr ""
+
+#: includes/class-approvia-admin.php:509
+msgid "Cloudflare account ID"
+msgstr ""
+
+#: includes/class-approvia-admin.php:512
+msgid "Using the APPROVIA_CLOUDFLARE_ACCOUNT_ID constant defined in wp-config.php."
+msgstr ""
+
+#: includes/class-approvia-admin.php:516
+msgid "Sign up for a free Cloudflare account (no card needed). The 32-character account ID is under <em>AI &gt; Workers AI &gt; Use REST API</em>."
+msgstr ""
+
+#: includes/class-approvia-admin.php:520
+msgid "Cloudflare API token"
+msgstr ""
+
+#: includes/class-approvia-admin.php:521
+msgid "On the same page: \"Create a Workers AI API Token\"."
+msgstr ""
+
+#: includes/class-approvia-admin.php:536
+msgid "This is the same Gemini key used for text if you choose Gemini in section 1. Create it at <a href=\"https://aistudio.google.com/apikey\" target=\"_blank\" rel=\"noopener\">Google AI Studio</a> and enable billing there."
+msgstr ""
+
+#: includes/class-approvia-admin.php:547
+msgid "Image style"
+msgstr ""
+
+#: includes/class-approvia-admin.php:551
+msgid "Aspect ratio"
+msgstr ""
+
+#: includes/class-approvia-admin.php:558
+msgid "(FLUX.1 schnell always generates square images)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:562
+msgid "If the AI fails"
+msgstr ""
+
+#: includes/class-approvia-admin.php:563
+msgid "Use a free stock photo instead (set up the photo libraries below)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:567
+msgid "Save and test image"
+msgstr ""
+
+#: includes/class-approvia-admin.php:567
+msgid "Saves the keys and every setting on this page, then generates a test image in the Media Library."
+msgstr ""
+
+#: includes/class-approvia-admin.php:570
+msgid "Free photo libraries"
+msgstr ""
+
+#: includes/class-approvia-admin.php:570
+msgid "Tried in this order: Pixabay → Openverse → Pexels. Only the ones you set up are used; if one fails or finds nothing, the next one is tried."
+msgstr ""
+
+#: includes/class-approvia-admin.php:572
+msgid "Pixabay API key"
+msgstr ""
+
+#: includes/class-approvia-admin.php:573
+msgid "Recommended. Free: create an account and copy your key at <a href=\"https://pixabay.com/api/docs/\" target=\"_blank\" rel=\"noopener\">pixabay.com/api/docs</a>. No attribution required."
+msgstr ""
+
+#: includes/class-approvia-admin.php:576
+msgid "Openverse"
+msgstr ""
+
+#: includes/class-approvia-admin.php:577
+msgid "Use Openverse (no key needed)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:577
+msgid "Creative Commons photos from WordPress.org that allow commercial use. Author and license credit is always added."
+msgstr ""
+
+#: includes/class-approvia-admin.php:580
+msgid "Pexels API key"
+msgstr ""
+
+#: includes/class-approvia-admin.php:581
+msgid "Optional. Only if you already have one (Pexels has paused new keys)."
+msgstr ""
+
+#: includes/class-approvia-admin.php:584
+msgid "Photo credit"
+msgstr ""
+
+#: includes/class-approvia-admin.php:585
+msgid "Add \"Photo by … on …\" at the end of the post"
+msgstr ""
+
+#: includes/class-approvia-admin.php:592
+msgid "3. Content"
+msgstr ""
+
+#: includes/class-approvia-admin.php:593
+msgid "What the blog writes about and how. You can fill this in automatically by reading your website:"
+msgstr ""
+
+#: includes/class-approvia-admin.php:594
+msgid "The settings on this page will be saved and the AI will read your website to replace topic, audience, subjects, keywords, tone, language, instructions and image style (you can undo it). Continue?"
+msgstr ""
+
+#: includes/class-approvia-admin.php:594
+msgid "Save and fill in from my website"
+msgstr ""
+
+#: includes/class-approvia-admin.php:596
+msgid "Undo the last autofill"
+msgstr ""
+
+#: includes/class-approvia-admin.php:601
+msgid "What your website is about"
+msgstr ""
+
+#: includes/class-approvia-admin.php:602
+msgid "E.g.: Family-run bakery in Austin selling sourdough bread and pastries."
+msgstr ""
+
+#: includes/class-approvia-admin.php:605
+msgid "Target audience"
+msgstr ""
+
+#: includes/class-approvia-admin.php:609
+msgid "Subjects"
+msgstr ""
+
+#: includes/class-approvia-admin.php:611
+msgid "One per line"
+msgstr ""
+
+#: includes/class-approvia-admin.php:613
+msgid "Use them as general areas and let the AI pick a specific subject each day (recommended)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:614
+msgid "Use each line as the day's title, in order"
+msgstr ""
+
+#: includes/class-approvia-admin.php:615
+msgid "Use each line as the day's title, at random"
+msgstr ""
+
+#: includes/class-approvia-admin.php:620
+msgid "Keywords"
+msgstr ""
+
+#: includes/class-approvia-admin.php:621
+msgid "Optional. Comma separated."
+msgstr ""
+
+#: includes/class-approvia-admin.php:624
+msgid "Tone"
+msgstr ""
+
+#: includes/class-approvia-admin.php:631
+msgid "Language"
+msgstr ""
+
+#: includes/class-approvia-admin.php:635
+msgid "Words per post"
+msgstr ""
+
+#: includes/class-approvia-admin.php:639
+msgid "FAQ"
+msgstr ""
+
+#: includes/class-approvia-admin.php:640
+msgid "Add a frequently asked questions section at the end"
+msgstr ""
+
+#: includes/class-approvia-admin.php:643
+msgid "Extra instructions"
+msgstr ""
+
+#: includes/class-approvia-admin.php:644
+msgid "E.g.: Do not make up facts about the business. End by inviting readers to visit us."
+msgstr ""
+
+#: includes/class-approvia-admin.php:651
+msgid "4. Schedule and review"
+msgstr ""
+
+#: includes/class-approvia-admin.php:652
+msgid "When posts are generated and how they reach you for approval. Nothing is published without your approval."
+msgstr ""
+
+#: includes/class-approvia-admin.php:656
+msgid "On: generate posts automatically every day"
+msgstr ""
+
+#: includes/class-approvia-admin.php:659
+msgid "Time"
+msgstr ""
+
+#: includes/class-approvia-admin.php:663
+msgid "Posts per day"
+msgstr ""
+
+#: includes/class-approvia-admin.php:667
+msgid "Send for review to"
+msgstr ""
+
+#: includes/class-approvia-admin.php:668
+msgid "Empty = the site's admin email. The email includes a preview and Approve and publish, Edit and Discard buttons."
+msgstr ""
+
+#: includes/class-approvia-admin.php:671
+msgid "Approval link expiry"
+msgstr ""
+
+#: includes/class-approvia-admin.php:672
+msgid "days"
+msgstr ""
+
+#: includes/class-approvia-admin.php:675
+msgid "Status while under review"
+msgstr ""
+
+#: includes/class-approvia-admin.php:678
+msgid "Pending review"
+msgstr ""
+
+#: includes/class-approvia-admin.php:679
+msgid "Draft"
+msgstr ""
+
+#: includes/class-approvia-admin.php:684
+msgid "Author"
+msgstr ""
+
+#: includes/class-approvia-admin.php:693
+msgid "— First administrator —"
+msgstr ""
+
+#: includes/class-approvia-admin.php:701
+msgid "Default category"
+msgstr ""
+
+#: includes/class-approvia-admin.php:710
+msgid "— WordPress default —"
+msgstr ""
+
+#: includes/class-approvia-admin.php:715
+msgid "Let the AI create new categories when none fits"
+msgstr ""
+
+#: includes/class-approvia-admin.php:719
+msgid "Maximum tags"
+msgstr ""
+
+#: includes/class-approvia-admin.php:727
+msgid "5. SEO"
+msgstr ""
+
+#. translators: %s: plugin SEO detectado.
+#: includes/class-approvia-admin.php:731
+#, php-format
+msgid "Each post includes an SEO title, meta description, slug, focus keyword, H2/H3 headings, tags and image alt text. They are saved to Yoast SEO, Rank Math or SEOPress. Detected plugin: %s."
+msgstr ""
+
+#: includes/class-approvia-admin.php:736
+msgid "No SEO plugin"
+msgstr ""
+
+#: includes/class-approvia-admin.php:737
+msgid "If Yoast, Rank Math and SEOPress are not installed, add the SEO title, meta description and Open Graph tags to generated posts"
+msgstr ""
+
+#: includes/class-approvia-admin.php:746
+msgid "Generate now"
+msgstr ""
+
+#: includes/class-approvia-admin.php:747
+msgid "Creates a post right away and emails it to you for review, without waiting for the scheduled time. It takes a minute or two."
+msgstr ""
+
+#: includes/class-approvia-admin.php:751
+msgid "Specific subject (optional)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:752
+msgid "Generate a post now"
+msgstr ""
+
+#: includes/class-approvia-admin.php:772
+msgid "AI generated: Cloudflare Workers AI (free)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:773
+msgid "AI generated: Google Gemini (paid)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:774
+msgid "Free stock photo (Pixabay, Openverse…)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:775
+msgid "No image (I'll add one when reviewing)"
+msgstr ""
+
+#: includes/class-approvia-admin.php:796
+msgid "Latest generated posts"
+msgstr ""
+
+#: includes/class-approvia-admin.php:798
+msgid "Title"
+msgstr ""
+
+#: includes/class-approvia-admin.php:798
+msgid "Status"
+msgstr ""
+
+#: includes/class-approvia-admin.php:798
+msgid "Date"
+msgstr ""
+
+#: includes/class-approvia-admin.php:807
+msgid "Resend email"
+msgstr ""
+
+#: includes/class-approvia-admin.php:826
+msgid "Log"
+msgstr ""
+
+#: includes/class-approvia-ai.php:30
+msgid "Free tier with daily limits. The same key works for AI images."
+msgstr ""
+
+#: includes/class-approvia-ai.php:37
+msgid "Free with per-minute and per-day limits. Very fast, with open models."
+msgstr ""
+
+#: includes/class-approvia-ai.php:45
+msgid "Has a free \"Experiment\" plan for testing with low limits."
+msgstr ""
+
+#: includes/class-approvia-ai.php:53
+msgid "One key for many models. \"openrouter/free\" picks a free model."
+msgstr ""
+
+#: includes/class-approvia-ai.php:61
+msgid "Paid, but very cheap (cents a month for one post a day)."
+msgstr ""
+
+#: includes/class-approvia-ai.php:69
+msgid "Paid. Very good writing quality."
+msgstr ""
+
+#: includes/class-approvia-ai.php:77
+msgid "Paid. Very good writing quality in many languages. Haiku is the cheapest option."
+msgstr ""
+
+#: includes/class-approvia-ai.php:88
+msgid "WordPress AI (Settings > Connectors)"
+msgstr ""
+
+#: includes/class-approvia-ai.php:89
+msgid "Uses the AI service already connected to your site in Settings > Connectors (WordPress 7.0 or later). No API key is needed here."
+msgstr ""
+
+#. translators: %s: proveedor.
+#: includes/class-approvia-ai.php:182
+#, php-format
+msgid "The %s API key is missing in Settings > Approvia."
+msgstr ""
+
+#: includes/class-approvia-ai.php:208
+msgid "WordPress AI is not available on this site (it requires WordPress 7.0 or later)."
+msgstr ""
+
+#. translators: %s: Connectors screen URL.
+#: includes/class-approvia-ai.php:216
+#, php-format
+msgid "No AI service is connected in WordPress yet. Connect one in Settings > Connectors: %s"
+msgstr ""
+
+#. translators: %s: proveedor.
+#: includes/class-approvia-ai.php:225
+#, php-format
+msgid "%s did not return valid JSON."
+msgstr ""
+
+#. translators: %s: proveedor.
+#: includes/class-approvia-ai.php:318
+#, php-format
+msgid "The %s response was cut off for length. Try fewer words per post or another model."
+msgstr ""
+
+#: includes/class-approvia-ai.php:393
+msgid "Claude declined to generate this content. Try another subject."
+msgstr ""
+
+#: includes/class-approvia-ai.php:408
+msgid "The Claude response was cut off for length. Try fewer words per post."
+msgstr ""
+
+#: includes/class-approvia-ai.php:409
+msgid "Claude did not return valid JSON."
+msgstr ""
+
+#. translators: 1: proveedor, 2: modelo, 3: error.
+#: includes/class-approvia-ai.php:468
+#, php-format
+msgid "%1$s error (%2$s): %3$s"
+msgstr ""
+
+#. translators: 1: proveedor, 2: modelo, 3: error.
+#: includes/class-approvia-ai.php:470
+msgid "Invalid response from the AI provider."
+msgstr ""
+
+#: includes/class-approvia-gemini-client.php:105
+msgid "Gemini did not return valid JSON."
+msgstr ""
+
+#: includes/class-approvia-gemini-client.php:108
+msgid "Unknown error calling Gemini."
+msgstr ""
+
+#: includes/class-approvia-gemini-client.php:159
+msgid "The image model returned no image."
+msgstr ""
+
+#: includes/class-approvia-gemini-client.php:186
+msgid "Empty response."
+msgstr ""
+
+#: includes/class-approvia-gemini-client.php:198
+msgid "The Gemini API key is missing."
+msgstr ""
+
+#. translators: 1: modelo, 2: mensaje de error.
+#: includes/class-approvia-gemini-client.php:225
+#, php-format
+msgid "Gemini error (%1$s): %2$s"
+msgstr ""
+
+#: includes/class-approvia-gemini-client.php:229
+msgid "Invalid Gemini response."
+msgstr ""
+
+#. translators: %s: motivo del bloqueo.
+#: includes/class-approvia-gemini-client.php:234
+#, php-format
+msgid "Gemini blocked the request: %s"
+msgstr ""
+
+#: includes/class-approvia-generator.php:25
+msgid "A post is already being generated. Try again in a few minutes."
+msgstr ""
+
+#. translators: %s: proveedor de IA.
+#: includes/class-approvia-generator.php:55
+#, php-format
+msgid "Set up the %s API key in Settings > Approvia."
+msgstr ""
+
+#: includes/class-approvia-generator.php:85
+msgid "The AI returned an incomplete article (no title or no content)."
+msgstr ""
+
+#. translators: 1: título, 2: ID, 3: estado del email.
+#: includes/class-approvia-generator.php:112
+#, php-format
+msgid "Post generated: \"%1$s\" (ID %2$d). %3$s"
+msgstr ""
+
+#: includes/class-approvia-generator.php:115
+msgid "Review email sent."
+msgstr ""
+
+#: includes/class-approvia-generator.php:115
+msgid "ERROR: the review email could not be sent (check the server's email settings)."
+msgstr ""
+
+#. translators: %s: mensaje de error.
+#: includes/class-approvia-generator.php:147
+#, php-format
+msgid "The AI image could not be generated: %s"
+msgstr ""
+
+#: includes/class-approvia-generator.php:154
+msgid "A free stock photo was used instead."
+msgstr ""
+
+#. translators: %s: mensaje de error.
+#: includes/class-approvia-generator.php:160
+#, php-format
+msgid "A free stock photo could not be found: %s"
+msgstr ""
+
+#. translators: %s: mensaje de error.
+#: includes/class-approvia-generator.php:162
+msgid "No free photo library is set up (add a Pixabay key or turn on Openverse)."
+msgstr ""
+
+#: includes/class-approvia-generator.php:166
+msgid "Add the featured image manually before publishing."
+msgstr ""
+
+#: includes/class-approvia-image.php:56
+msgid "FLUX.1 schnell: fast, ~100 neurons per image (about 100 free images a day)"
+msgstr ""
+
+#: includes/class-approvia-image.php:57
+msgid "Leonardo Lucid Origin: more realistic, ~4,000 neurons per image (about 2 free images a day)"
+msgstr ""
+
+#: includes/class-approvia-image.php:58
+msgid "Leonardo Phoenix 1.0: ~3,300 neurons per image (about 3 free images a day)"
+msgstr ""
+
+#: includes/class-approvia-image.php:73
+msgid "The Cloudflare account ID or API token is missing."
+msgstr ""
+
+#: includes/class-approvia-image.php:122
+msgid "(The daily free Cloudflare quota may be used up; it resets at 00:00 UTC.)"
+msgstr ""
+
+#. translators: %s: mensaje de error.
+#: includes/class-approvia-image.php:125
+#, php-format
+msgid "Cloudflare Workers AI error: %s"
+msgstr ""
+
+#: includes/class-approvia-image.php:132
+msgid "Cloudflare Workers AI returned no image."
+msgstr ""
+
+#: includes/class-approvia-image.php:216
+msgid "The next photo library was used."
+msgstr ""
+
+#: includes/class-approvia-image.php:224
+msgid "No suitable free photo was found."
+msgstr ""
+
+#. translators: 1: proveedor, 2: error.
+#: includes/class-approvia-image.php:299
+#, php-format
+msgid "%1$s: %2$s"
+msgstr ""
+
+#. translators: %s: proveedor.
+#: includes/class-approvia-image.php:304
+#, php-format
+msgid "The %s API key is not valid."
+msgstr ""
+
+#. translators: 1: proveedor, 2: código HTTP.
+#: includes/class-approvia-image.php:308
+#, php-format
+msgid "%1$s error (HTTP %2$d)."
+msgstr ""
+
+#. translators: %s: proveedor.
+#: includes/class-approvia-image.php:400
+#, php-format
+msgid "The photo could not be downloaded from %s."
+msgstr ""
+
+#: includes/class-approvia-image.php:450
+msgid "unknown author"
+msgstr ""
+
+#: includes/class-approvia-image.php:453
+msgid "Photo"
+msgstr ""
+
+#. translators: 1: título, 2: autor, 3: licencia.
+#: includes/class-approvia-image.php:456
+#, php-format
+msgid "%1$s by %2$s, licensed under %3$s"
+msgstr ""
+
+#. translators: 1: autor, 2: banco de imágenes.
+#: includes/class-approvia-image.php:465
+#, php-format
+msgid "Photo by %1$s on %2$s"
+msgstr ""
+
+#: includes/class-approvia-image.php:505
+msgid "The generated file is not a valid image."
+msgstr ""
+
+#: includes/class-approvia-review.php:77
+msgid "The link is not valid or has already been used."
+msgstr ""
+
+#: includes/class-approvia-review.php:80
+msgid "The link has expired. Review the post from the WordPress dashboard."
+msgstr ""
+
+#: includes/class-approvia-review.php:165
+msgid "New AI-generated post to review on"
+msgstr ""
+
+#: includes/class-approvia-review.php:166
+msgid "Approve and publish"
+msgstr ""
+
+#: includes/class-approvia-review.php:166
+msgid "Edit in WordPress"
+msgstr ""
+
+#: includes/class-approvia-review.php:166
+msgid "Discard"
+msgstr ""
+
+#. translators: %d: días.
+#: includes/class-approvia-review.php:168
+#, php-format
+msgid "The approve and discard links can be used once and expire in %d days. Opening them asks for confirmation."
+msgstr ""
+
+#: includes/class-approvia-review.php:176
+msgid "SEO data"
+msgstr ""
+
+#: includes/class-approvia-review.php:178
+msgid "SEO title"
+msgstr ""
+
+#. translators: %d: number of characters.
+#: includes/class-approvia-review.php:179
+msgid "Meta description"
+msgstr ""
+
+#. translators: %d: number of characters.
+#: includes/class-approvia-review.php:180
+msgid "Focus keyword"
+msgstr ""
+
+#. translators: %d: number of characters.
+#: includes/class-approvia-review.php:181
+msgid "Slug"
+msgstr ""
+
+#. translators: %d: number of characters.
+#: includes/class-approvia-review.php:182
+msgid "Category"
+msgstr ""
+
+#: includes/class-approvia-review.php:183
+msgid "Tags"
+msgstr ""
+
+#: includes/class-approvia-review.php:184
+msgid "Image alt text"
+msgstr ""
+
+#: includes/class-approvia-review.php:185
+msgid "Words"
+msgstr ""
+
+#: includes/class-approvia-review.php:186
+msgid "Detected SEO plugin"
+msgstr ""
+
+#: includes/class-approvia-review.php:188
+msgid "Content"
+msgstr ""
+
+#. translators: 1: nombre del sitio, 2: título.
+#: includes/class-approvia-review.php:194
+#, php-format
+msgid "[%1$s] Review the new post: %2$s"
+msgstr ""
+
+#: includes/class-approvia-review.php:226
+msgid "Post not found"
+msgstr ""
+
+#: includes/class-approvia-review.php:226
+msgid "The post does not exist."
+msgstr ""
+
+#: includes/class-approvia-review.php:230
+msgid "Already published"
+msgstr ""
+
+#: includes/class-approvia-review.php:230
+msgid "This post is already published."
+msgstr ""
+
+#: includes/class-approvia-review.php:230
+msgid "View post"
+msgstr ""
+
+#: includes/class-approvia-review.php:235
+msgid "Invalid link"
+msgstr ""
+
+#: includes/class-approvia-review.php:239
+msgid "Not available"
+msgstr ""
+
+#: includes/class-approvia-review.php:239
+msgid "This post is no longer pending review."
+msgstr ""
+
+#: includes/class-approvia-review.php:246
+msgid "Yes, publish now"
+msgstr ""
+
+#: includes/class-approvia-review.php:246
+msgid "Yes, discard (move to trash)"
+msgstr ""
+
+#: includes/class-approvia-review.php:247
+msgid "Do you want to publish this post?"
+msgstr ""
+
+#: includes/class-approvia-review.php:247
+msgid "Do you want to discard this post?"
+msgstr ""
+
+#: includes/class-approvia-review.php:257
+msgid "I'd rather edit it in WordPress first"
+msgstr ""
+
+#: includes/class-approvia-review.php:258
+msgid "Confirm"
+msgstr ""
+
+#: includes/class-approvia-review.php:263
+msgid "Session expired"
+msgstr ""
+
+#: includes/class-approvia-review.php:263
+msgid "The confirmation page has expired. Open the link in the email again."
+msgstr ""
+
+#. translators: 1: post title, 2: post ID.
+#: includes/class-approvia-review.php:270
+#, php-format
+msgid "Post discarded from the email: \"%1$s\" (ID %2$d)."
+msgstr ""
+
+#. translators: 1: post title, 2: post ID.
+#: includes/class-approvia-review.php:271
+msgid "Post discarded"
+msgstr ""
+
+#. translators: 1: post title, 2: post ID.
+#: includes/class-approvia-review.php:271
+msgid "The post has been moved to the trash."
+msgstr ""
+
+#: includes/class-approvia-review.php:276
+msgid "Error"
+msgstr ""
+
+#. translators: 1: post title, 2: post ID.
+#: includes/class-approvia-review.php:279
+#, php-format
+msgid "Post approved and published from the email: \"%1$s\" (ID %2$d)."
+msgstr ""
+
+#. translators: 1: post title, 2: post ID.
+#: includes/class-approvia-review.php:281
+msgid "Post published"
+msgstr ""
+
+#. translators: 1: post title, 2: post ID.
+#: includes/class-approvia-review.php:282
+msgid "Done! The post is now published."
+msgstr ""
+
+#: includes/class-approvia-seo.php:53
+msgid "None (the plugin will add its own meta description)"
+msgstr ""
+
+#. translators: %s: proveedor de IA.
+#: includes/class-approvia-site-analyzer.php:31
+#, php-format
+msgid "Save the %s API key first."
+msgstr ""
+
+#: includes/class-approvia-site-analyzer.php:102
+msgid "No content could be read from the website."
+msgstr ""
+
+#. translators: 1: URL, 2: código HTTP.
+#: includes/class-approvia-site-analyzer.php:129
+#, php-format
+msgid "%1$s could not be read (HTTP %2$d)."
+msgstr ""
+
+#. translators: %d: number of characters.
+#: includes/class-approvia-review.php:178
+#, php-format
+msgid "%d character"
+msgid_plural "%d characters"
+msgstr[0] ""
+msgstr[1] ""
