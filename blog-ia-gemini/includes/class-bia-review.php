@@ -157,7 +157,7 @@ class BIA_Review {
 		};
 
 		$html  = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:720px;margin:0 auto;color:#222;line-height:1.55">';
-		$html .= '<p style="color:#666">' . esc_html__( 'Nueva entrada generada con Gemini para revisar en', 'blog-ia-gemini' ) . ' <strong>' . esc_html( get_bloginfo( 'name' ) ) . '</strong>.</p>';
+		$html .= '<p style="color:#666">' . esc_html__( 'Nueva entrada generada con IA para revisar en', 'blog-ia-gemini' ) . ' <strong>' . esc_html( get_bloginfo( 'name' ) ) . '</strong>.</p>';
 		$html .= '<div>' . $button( $approve_url, __( '✔ Aprobar y publicar', 'blog-ia-gemini' ), '#1e8e3e' ) . $button( $edit_url, __( '✎ Editar en WordPress', 'blog-ia-gemini' ), '#2271b1' ) . $button( $reject_url, __( '✖ Descartar', 'blog-ia-gemini' ), '#b32d2e' ) . '</div>';
 		/* translators: %d: días. */
 		$html .= '<p style="font-size:12px;color:#888">' . esc_html( sprintf( __( 'Los enlaces de aprobar y descartar son de un solo uso y caducan en %d días. Al abrirlos se pide confirmación.', 'blog-ia-gemini' ), $days ) ) . '</p>';

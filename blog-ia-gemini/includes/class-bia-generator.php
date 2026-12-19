@@ -1,6 +1,6 @@
 <?php
 /**
- * Generación de entradas con Gemini.
+ * Generación de entradas con IA.
  *
  * @package BlogIAGemini
  */
@@ -52,7 +52,7 @@ class BIA_Generator {
 		$settings = BIA_Settings::all();
 		if ( '' === BIA_AI::key() ) {
 			/* translators: %s: proveedor de IA. */
-			return new WP_Error( 'bia_no_key', sprintf( __( 'Configura la clave de API de %s en Ajustes > Blog IA Gemini.', 'blog-ia-gemini' ), BIA_AI::label() ) );
+			return new WP_Error( 'bia_no_key', sprintf( __( 'Configura la clave de API de %s en Ajustes > Blog con IA.', 'blog-ia-gemini' ), BIA_AI::label() ) );
 		}
 
 		// El cliente de Gemini se usa para las imágenes con IA (aunque el texto lo genere otro proveedor).
@@ -70,7 +70,7 @@ class BIA_Generator {
 
 		$article = self::normalize( $article );
 		if ( '' === $article['title'] || '' === $article['content_html'] ) {
-			return new WP_Error( 'bia_incomplete', __( 'Gemini devolvió un artículo incompleto (sin título o sin contenido).', 'blog-ia-gemini' ) );
+			return new WP_Error( 'bia_incomplete', __( 'La IA devolvió un artículo incompleto (sin título o sin contenido).', 'blog-ia-gemini' ) );
 		}
 
 		$post_id = self::insert_post( $article, $settings );
@@ -100,8 +100,8 @@ class BIA_Generator {
 	}
 
 	/**
-	 * Imagen destacada: IA de Gemini, o foto gratuita (Pixabay, Openverse o Pexels) si la IA está
-	 * desactivada o falla (por ejemplo, sin facturación activada).
+	 * Imagen destacada según el modo elegido: IA (Cloudflare o Gemini), con foto gratuita
+	 * de reserva si la IA falla; solo fotos gratuitas; o ninguna.
 	 *
 	 * @param BIA_Gemini_Client $client   Cliente.
 	 * @param int               $post_id  Entrada.
@@ -110,10 +110,15 @@ class BIA_Generator {
 	 * @return string Aviso para el email (vacío si todo fue bien).
 	 */
 	private static function featured_image( BIA_Gemini_Client $client, $post_id, array $article, array $settings ) {
+		$mode = $settings['image_mode'];
+		if ( 'none' === $mode ) {
+			return '';
+		}
 		$notes     = array();
-		$use_stock = $settings['stock_images'] && BIA_Image::stock_providers();
+		$is_ai     = BIA_Settings::image_uses_ai( $settings );
+		$try_stock = 'stock' === $mode || ( $is_ai && $settings['stock_fallback'] );
 
-		if ( $settings['generate_image'] ) {
+		if ( $is_ai ) {
 			$image = BIA_Image::create_featured( $client, $post_id, $article );
 			if ( ! is_wp_error( $image ) ) {
 				return '';
@@ -122,7 +127,7 @@ class BIA_Generator {
 			$notes[] = sprintf( __( 'No se pudo generar la imagen con IA: %s', 'blog-ia-gemini' ), rtrim( $image->get_error_message(), '.' ) . '.' );
 		}
 
-		if ( $use_stock ) {
+		if ( $try_stock && BIA_Image::stock_providers() ) {
 			$image = BIA_Image::create_from_stock( $post_id, $article );
 			if ( ! is_wp_error( $image ) ) {
 				if ( $notes ) {
@@ -133,8 +138,8 @@ class BIA_Generator {
 			}
 			/* translators: %s: mensaje de error. */
 			$notes[] = sprintf( __( 'No se pudo obtener una foto gratuita: %s', 'blog-ia-gemini' ), rtrim( $image->get_error_message(), '.' ) . '.' );
-		} elseif ( $settings['stock_images'] ) {
-			$notes[] = __( 'Las fotos gratuitas están activadas pero no hay ningún banco configurado (añade la clave de Pixabay o activa Openverse).', 'blog-ia-gemini' );
+		} elseif ( $try_stock ) {
+			$notes[] = __( 'No hay ningún banco de fotos gratuitas configurado (añade la clave de Pixabay o activa Openverse).', 'blog-ia-gemini' );
 		}
 
 		if ( $notes ) {

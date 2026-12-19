@@ -1,17 +1,24 @@
-=== Blog IA con Gemini ===
-Tags: ai, gemini, seo, autoblog, content
+=== Blog con IA ===
+Tags: ai, seo, autoblog, content
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 
-Genera entradas diarias optimizadas para SEO con IA (Gemini, Groq, Mistral, OpenRouter, DeepSeek, OpenAI o Claude), con imagen destacada realista, y las envía al administrador para aprobarlas con un clic.
+Genera entradas diarias optimizadas para SEO con IA (Gemini, Groq, Mistral, OpenRouter, DeepSeek, OpenAI o Claude), con imagen destacada (IA gratis con Cloudflare, Gemini o fotos gratuitas), y las envía al administrador para aprobarlas con un clic.
 
 == Description ==
 
 Consulta el README.md del repositorio para la documentación completa.
 
 == Changelog ==
+
+= 1.5.0 =
+* El plugin pasa a llamarse "Blog con IA" (sigue en la misma carpeta, así que se conservan los ajustes).
+* Página de ajustes reorganizada en apartados numerados con un resumen arriba: 1. IA para los textos, 2. Imagen destacada, 3. Contenido, 4. Programación y revisión, 5. SEO.
+* Nuevo selector único "Origen de la imagen" (Cloudflare gratis, Gemini de pago, foto gratuita o sin imagen) con opción de usar foto gratuita si la IA falla. Solo se muestran los campos de la opción elegida.
+* Corregido: el aviso "Las imágenes con IA siempre usan Gemini" aparecía aunque se eligiera Cloudflare.
+* La clave de Gemini para imágenes se puede pegar en el apartado de imagen aunque el texto lo escriba otra IA.
 
 = 1.4.0 =
 * Imágenes con IA gratis con Cloudflare Workers AI (FLUX.1 schnell, Leonardo Lucid Origin o Phoenix) y botón para probar la generación de imagen.

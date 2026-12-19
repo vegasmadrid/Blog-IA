@@ -39,7 +39,7 @@ class BIA_Logger {
 		update_option( self::OPTION, array_slice( $log, 0, self::MAX ), false );
 
 		if ( 'error' === $level && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-			error_log( '[Blog IA Gemini] ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( '[Blog con IA] ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
 	}
 

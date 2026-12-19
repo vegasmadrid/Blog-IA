@@ -1,6 +1,6 @@
-# Blog IA con Gemini (plugin de WordPress)
+# Blog con IA (plugin de WordPress)
 
-Plugin que genera cada día entradas de blog optimizadas para SEO con **Google Gemini**, crea una **imagen destacada realista** con el modelo de imagen de Gemini (Nano Banana) y te envía cada entrada por **email** para revisarla. Al pulsar **Aprobar y publicar** en el email, la entrada se publica sola.
+Plugin que genera cada día entradas de blog optimizadas para SEO con la **IA que elijas** (Gemini, Groq, Mistral, OpenRouter, DeepSeek, OpenAI o Claude), añade una **imagen destacada** (generada con IA gratis en Cloudflare, con Gemini de pago o una foto gratuita) y te envía cada entrada por **email** para revisarla. Al pulsar **Aprobar y publicar** en el email, la entrada se publica sola.
 
 ## Qué hace
 
@@ -10,7 +10,7 @@ Plugin que genera cada día entradas de blog optimizadas para SEO con **Google G
    - Se guarda en **Yoast SEO**, **Rank Math** y **SEOPress** (el que tengas activo).
    - Si no tienes ninguno, el plugin añade su propio `<title>`, meta descripción y etiquetas Open Graph.
 4. **Imagen con IA** (Cloudflare Workers AI gratis o Gemini de pago; ver abajo): fotografía realista generada con IA, guardada en la Biblioteca de medios, con nombre de archivo SEO, título, pie y `alt`, y asignada como imagen destacada.
-   - **Sin coste**: si la imagen con IA está desactivada (o falla, por ejemplo por no tener facturación en Google), el plugin busca una **foto gratuita** con una búsqueda que propone Gemini y no repite fotos ya usadas. Orden de búsqueda (solo los configurados; si uno falla o no encuentra nada, prueba el siguiente):
+   - **Sin coste**: si eliges "Foto gratuita" como origen de la imagen (o la IA falla y está marcada la opción de reserva), el plugin busca una **foto gratuita** con una búsqueda que propone la IA y no repite fotos ya usadas. Orden de búsqueda (solo los configurados; si uno falla o no encuentra nada, prueba el siguiente):
      1. **[Pixabay](https://pixabay.com/api/docs/)** (recomendado): clave gratuita, fotos sin obligación de atribución. Constante opcional `BIA_PIXABAY_API_KEY`.
      2. **[Openverse](https://openverse.org/)**: sin clave. Solo licencias Creative Commons que permiten uso comercial y modificación; añade siempre el crédito con autor y licencia.
      3. **Pexels**: solo si ya tienes clave (Pexels ha pausado la emisión de claves nuevas). Constante opcional `BIA_PEXELS_API_KEY`.
@@ -30,7 +30,7 @@ Revisados en diciembre de 2026 y descartados: **Hugging Face** (las cuentas grat
 
 ## IA para escribir
 
-En *Ajustes > Blog IA Gemini > IA para escribir* eliges el proveedor y pegas su clave (o la defines en `wp-config.php` como `BIA_GROQ_API_KEY`, `BIA_MISTRAL_API_KEY`, `BIA_OPENROUTER_API_KEY`, `BIA_DEEPSEEK_API_KEY`, `BIA_OPENAI_API_KEY`, `BIA_ANTHROPIC_API_KEY`). El modelo se puede cambiar en cada uno.
+En *Ajustes > Blog con IA > 1. IA para escribir los textos* eliges el proveedor y pegas su clave (o la defines en `wp-config.php` como `BIA_GROQ_API_KEY`, `BIA_MISTRAL_API_KEY`, `BIA_OPENROUTER_API_KEY`, `BIA_DEEPSEEK_API_KEY`, `BIA_OPENAI_API_KEY`, `BIA_ANTHROPIC_API_KEY`). El modelo se puede cambiar en cada uno.
 
 | Proveedor | Coste | Modelo por defecto |
 |---|---|---|
@@ -42,7 +42,7 @@ En *Ajustes > Blog IA Gemini > IA para escribir* eliges el proveedor y pegas su 
 | OpenAI | De pago | `gpt-6.2-sol` |
 | Claude (Anthropic) | De pago (Haiku es el más barato) | `claude-opus-5-5` |
 
-Las imágenes con IA se configuran aparte (Cloudflare o Gemini); las fotos gratuitas (Pixabay/Openverse) no dependen del proveedor de texto. Precios y límites cambian a menudo: revísalos al crear la clave.
+Las imágenes se configuran aparte en el apartado 2, "Imagen destacada" (Cloudflare, Gemini, foto gratuita o ninguna); las fotos gratuitas (Pixabay/Openverse) no dependen del proveedor de texto. Precios y límites cambian a menudo: revísalos al crear la clave.
 
 ## Seguridad del enlace de aprobación
 
@@ -55,10 +55,10 @@ Las imágenes con IA se configuran aparte (Cloudflare o Gemini); las fotos gratu
 
 1. Copia la carpeta `blog-ia-gemini` en `wp-content/plugins/` (o comprímela en un `.zip` y súbela en *Plugins > Añadir nuevo > Subir plugin*).
 2. Activa el plugin.
-3. Ve a **Ajustes > Blog IA Gemini**:
+3. Ve a **Ajustes > Blog con IA**:
    - Pega tu clave de API de [Google AI Studio](https://aistudio.google.com/apikey). (Opcional y más seguro: ponla en `wp-config.php` con `define( 'BIA_GEMINI_API_KEY', 'tu-clave' );`.)
    - Pulsa **Probar conexión**.
-   - Pulsa **Leer la web y rellenar**: Gemini lee la portada y las páginas principales (y las páginas de este WordPress) y rellena temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Revisa y cambia lo que quieras (hay un enlace para deshacer).
+   - Pulsa **Leer la web y rellenar**: la IA elegida lee la portada y las páginas principales (y las páginas de este WordPress) y rellena temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Revisa y cambia lo que quieras (hay un enlace para deshacer).
    - Marca **Activar generación diaria** y guarda.
 4. Pulsa **Generar una entrada ahora** para probarlo sin esperar al día siguiente.
 
@@ -73,3 +73,7 @@ Las imágenes con IA se configuran aparte (Cloudflare o Gemini); las fotos gratu
 - Filtro `bia_gemini_api_base` para cambiar la URL base de la API (por defecto `https://generativelanguage.googleapis.com/v1beta`).
 - Filtro `bia_gemini_timeout` (segundos, 180 por defecto).
 - El cliente prueba primero la salida estructurada actual (`generationConfig.responseFormat`) y, si la API la rechaza con un 400, reintenta con `responseMimeType`/`responseJsonSchema` y, por último, con el prompt solo.
+
+## Nombre del plugin
+
+Desde la versión 1.5.0 el plugin se llama **Blog con IA**. La carpeta sigue siendo `blog-ia-gemini` para que al actualizar se conserven los ajustes: súbelo encima del anterior (*Plugins > Añadir nuevo > Subir plugin > Reemplazar el actual*). No lo borres antes, porque al borrar un plugin se eliminan sus ajustes.

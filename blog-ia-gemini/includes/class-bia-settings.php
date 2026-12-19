@@ -46,7 +46,9 @@ class BIA_Settings {
 			'default_category'   => 0,
 			'allow_new_category' => 1,
 			'max_tags'           => 6,
-			'generate_image'     => 1,
+			'image_mode'         => 'stock',
+			'stock_fallback'     => 1,
+			'generate_image'     => 0,
 			'image_provider'     => 'gemini',
 			'cloudflare_account' => '',
 			'cloudflare_token'   => '',
@@ -75,7 +77,42 @@ class BIA_Settings {
 		if ( ! is_array( $saved ) ) {
 			$saved = array();
 		}
-		return wp_parse_args( $saved, self::defaults() );
+		$all = wp_parse_args( $saved, self::defaults() );
+
+		// Migración desde versiones anteriores a la 1.5.0 (generate_image + image_provider + stock_images).
+		if ( $saved && ! isset( $saved['image_mode'] ) ) {
+			if ( ! empty( $saved['generate_image'] ) || ! isset( $saved['generate_image'] ) ) {
+				$all['image_mode'] = isset( $saved['image_provider'] ) && 'cloudflare' === $saved['image_provider'] ? 'cloudflare' : 'gemini';
+			} elseif ( ! empty( $all['stock_images'] ) ) {
+				$all['image_mode'] = 'stock';
+			} else {
+				$all['image_mode'] = 'none';
+			}
+			$all['stock_fallback'] = empty( $all['stock_images'] ) ? 0 : 1;
+		}
+		if ( ! in_array( $all['image_mode'], self::image_mode_keys(), true ) ) {
+			$all['image_mode'] = 'stock';
+		}
+		return $all;
+	}
+
+	/**
+	 * Modos de imagen destacada válidos.
+	 *
+	 * @return string[]
+	 */
+	public static function image_mode_keys() {
+		return array( 'cloudflare', 'gemini', 'stock', 'none' );
+	}
+
+	/**
+	 * ¿El modo de imagen usa IA?
+	 *
+	 * @param array $settings Ajustes.
+	 * @return bool
+	 */
+	public static function image_uses_ai( array $settings ) {
+		return in_array( $settings['image_mode'], array( 'cloudflare', 'gemini' ), true );
 	}
 
 	/**
@@ -184,9 +221,13 @@ class BIA_Settings {
 		$out['enabled'] = empty( $in['enabled'] ) ? 0 : 1;
 
 		// Si el campo de la clave llega vacío se conserva la clave anterior.
-		$key            = isset( $in['api_key'] ) ? trim( sanitize_text_field( wp_unslash( $in['api_key'] ) ) ) : '';
+		// La clave de Gemini puede llegar desde el apartado de textos o desde el de imágenes.
+		$key = isset( $in['api_key'] ) ? trim( sanitize_text_field( wp_unslash( $in['api_key'] ) ) ) : '';
+		if ( '' === $key && isset( $in['api_key_img'] ) ) {
+			$key = trim( sanitize_text_field( wp_unslash( $in['api_key_img'] ) ) );
+		}
 		$out['api_key'] = '' === $key ? $old['api_key'] : $key;
-		if ( ! empty( $in['api_key_clear'] ) ) {
+		if ( ! empty( $in['api_key_clear'] ) || ! empty( $in['api_key_clear_img'] ) ) {
 			$out['api_key'] = '';
 		}
 
@@ -241,8 +282,11 @@ class BIA_Settings {
 		$out['default_category']   = isset( $in['default_category'] ) ? absint( $in['default_category'] ) : 0;
 		$out['allow_new_category'] = empty( $in['allow_new_category'] ) ? 0 : 1;
 		$out['max_tags']           = isset( $in['max_tags'] ) ? min( 15, absint( $in['max_tags'] ) ) : $d['max_tags'];
-		$out['generate_image']     = empty( $in['generate_image'] ) ? 0 : 1;
-		$out['image_provider']     = isset( $in['image_provider'] ) && 'cloudflare' === $in['image_provider'] ? 'cloudflare' : 'gemini';
+		$out['image_mode']         = isset( $in['image_mode'] ) && in_array( $in['image_mode'], self::image_mode_keys(), true ) ? $in['image_mode'] : $old['image_mode'];
+		$out['stock_fallback']     = empty( $in['stock_fallback'] ) ? 0 : 1;
+		// Claves antiguas, derivadas, por compatibilidad.
+		$out['generate_image']     = in_array( $out['image_mode'], array( 'cloudflare', 'gemini' ), true ) ? 1 : 0;
+		$out['image_provider']     = 'cloudflare' === $out['image_mode'] ? 'cloudflare' : 'gemini';
 		$cf_account                = isset( $in['cloudflare_account'] ) ? trim( sanitize_text_field( wp_unslash( $in['cloudflare_account'] ) ) ) : '';
 		$out['cloudflare_account'] = preg_match( '/^[a-f0-9]{32}$/i', $cf_account ) ? strtolower( $cf_account ) : ( '' === $cf_account ? '' : $old['cloudflare_account'] );
 		$cf_token                  = isset( $in['cloudflare_token'] ) ? trim( sanitize_text_field( wp_unslash( $in['cloudflare_token'] ) ) ) : '';
@@ -251,7 +295,7 @@ class BIA_Settings {
 			$out['cloudflare_token'] = '';
 		}
 		$out['cloudflare_model']   = isset( $in['cloudflare_model'] ) && array_key_exists( $in['cloudflare_model'], BIA_Image::cloudflare_models() ) ? $in['cloudflare_model'] : $d['cloudflare_model'];
-		$out['stock_images']       = empty( $in['stock_images'] ) ? 0 : 1;
+		$out['stock_images']       = ( 'stock' === $out['image_mode'] || ( $out['generate_image'] && $out['stock_fallback'] ) ) ? 1 : 0;
 		$out['stock_credit']       = empty( $in['stock_credit'] ) ? 0 : 1;
 		$out['use_openverse']      = empty( $in['use_openverse'] ) ? 0 : 1;
 		$pixabay                   = isset( $in['pixabay_api_key'] ) ? trim( sanitize_text_field( wp_unslash( $in['pixabay_api_key'] ) ) ) : '';

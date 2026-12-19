@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Crea la imagen con Gemini y la adjunta como imagen destacada.
+ * Crea la imagen destacada con IA (Cloudflare o Gemini) o con fotos gratuitas.
  */
 class BIA_Image {
 
@@ -31,7 +31,7 @@ class BIA_Image {
 			'La imagen no debe contener texto, letras, logotipos ni marcas de agua. Composición horizontal apta como imagen destacada de un artículo de blog.'
 		);
 
-		if ( 'cloudflare' === $settings['image_provider'] ) {
+		if ( 'cloudflare' === $settings['image_mode'] ) {
 			$image = self::cloudflare_image( $prompt, $settings );
 		} else {
 			$image = $client->generate_image( $settings['image_model'], $prompt, $settings['image_aspect'] );
@@ -291,7 +291,7 @@ class BIA_Image {
 			array(
 				'timeout'    => 20,
 				'headers'    => $headers,
-				'user-agent' => 'BlogIAGemini/' . BIA_VERSION . ' (WordPress plugin)',
+				'user-agent' => 'BlogConIA/' . BIA_VERSION . ' (WordPress plugin)',
 			)
 		);
 		if ( is_wp_error( $response ) ) {
@@ -389,7 +389,7 @@ class BIA_Image {
 			$photo['download'],
 			array(
 				'timeout'    => 60,
-				'user-agent' => 'BlogIAGemini/' . BIA_VERSION . ' (WordPress plugin)',
+				'user-agent' => 'BlogConIA/' . BIA_VERSION . ' (WordPress plugin)',
 			)
 		);
 		if ( is_wp_error( $response ) ) {

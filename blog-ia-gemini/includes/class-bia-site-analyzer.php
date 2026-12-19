@@ -1,6 +1,6 @@
 <?php
 /**
- * Lee la web y propone los ajustes de contenido con Gemini.
+ * Lee la web y propone los ajustes de contenido con la IA elegida.
  *
  * @package BlogIAGemini
  */
@@ -116,7 +116,7 @@ class BIA_Site_Analyzer {
 			array(
 				'timeout'     => 20,
 				'redirection' => 3,
-				'user-agent'  => 'Mozilla/5.0 (compatible; BlogIAGemini/' . BIA_VERSION . '; +' . home_url( '/' ) . ')',
+				'user-agent'  => 'Mozilla/5.0 (compatible; BlogConIA/' . BIA_VERSION . '; +' . home_url( '/' ) . ')',
 			)
 		);
 		if ( is_wp_error( $response ) ) {

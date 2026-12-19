@@ -152,7 +152,7 @@ class BIA_AI {
 		$key = self::key( $p );
 		if ( '' === $key ) {
 			/* translators: %s: proveedor. */
-			return new WP_Error( 'bia_no_key', sprintf( __( 'Falta la clave de API de %s en Ajustes > Blog IA Gemini.', 'blog-ia-gemini' ), self::label( $p ) ) );
+			return new WP_Error( 'bia_no_key', sprintf( __( 'Falta la clave de API de %s en Ajustes > Blog con IA.', 'blog-ia-gemini' ), self::label( $p ) ) );
 		}
 
 		if ( 'gemini' === $p ) {
@@ -212,7 +212,7 @@ class BIA_AI {
 		);
 		if ( 'openrouter' === $p ) {
 			$headers['HTTP-Referer'] = home_url( '/' );
-			$headers['X-Title']      = 'Blog IA Gemini (WordPress)';
+			$headers['X-Title']      = 'Blog con IA (WordPress)';
 		}
 
 		$base = array(
