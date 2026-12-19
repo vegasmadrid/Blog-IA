@@ -2,7 +2,7 @@
 Tags: ai, seo, autoblog, content
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 
 Genera entradas diarias optimizadas para SEO con IA (Gemini, Groq, Mistral, OpenRouter, DeepSeek, OpenAI o Claude), con imagen destacada (IA gratis con Cloudflare, Gemini o fotos gratuitas), y las envía al administrador para aprobarlas con un clic.
@@ -12,6 +12,9 @@ Genera entradas diarias optimizadas para SEO con IA (Gemini, Groq, Mistral, Open
 Consulta el README.md del repositorio para la documentación completa.
 
 == Changelog ==
+
+= 1.5.1 =
+* Los botones "Probar conexión", "Probar imagen" y "Leer la web" ahora guardan antes los ajustes, así que ya no se pierde la clave recién pegada al probar sin haber guardado.
 
 = 1.5.0 =
 * El plugin pasa a llamarse "Blog con IA" (sigue en la misma carpeta, así que se conservan los ajustes).

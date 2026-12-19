@@ -28,6 +28,8 @@ class BIA_Admin {
 		add_action( 'admin_post_bia_autofill', array( __CLASS__, 'autofill' ) );
 		add_action( 'admin_post_bia_test_image', array( __CLASS__, 'test_image' ) );
 		add_action( 'admin_post_bia_autofill_undo', array( __CLASS__, 'autofill_undo' ) );
+		add_action( 'admin_post_bia_after_save', array( __CLASS__, 'after_save' ) );
+		add_filter( 'wp_redirect', array( __CLASS__, 'redirect_after_save' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( BIA_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
@@ -84,6 +86,57 @@ class BIA_Admin {
 	}
 
 	/**
+	 * Acciones que se lanzan desde botones del formulario de ajustes. Esos botones
+	 * guardan primero los ajustes (claves incluidas) y después ejecutan la acción.
+	 *
+	 * @return string[]
+	 */
+	private static function after_save_actions() {
+		return array( 'test_connection', 'test_image', 'autofill' );
+	}
+
+	/**
+	 * Tras guardar en options.php, si se pulsó un botón de prueba, redirige a la acción.
+	 *
+	 * @param string $location Destino.
+	 * @return string
+	 */
+	public static function redirect_after_save( $location ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- options.php ya ha comprobado el nonce del formulario.
+		if ( empty( $_POST['option_page'] ) || 'bia_settings_group' !== $_POST['option_page'] || empty( $_POST['bia_after_save'] ) ) {
+			return $location;
+		}
+		$do = sanitize_key( wp_unslash( $_POST['bia_after_save'] ) );
+		// phpcs:enable
+		if ( ! in_array( $do, self::after_save_actions(), true ) || ! current_user_can( 'manage_options' ) ) {
+			return $location;
+		}
+		return add_query_arg(
+			array(
+				'action'   => 'bia_after_save',
+				'do'       => $do,
+				'_wpnonce' => wp_create_nonce( 'bia_after_save_' . $do ),
+			),
+			admin_url( 'admin-post.php' )
+		);
+	}
+
+	/**
+	 * Ejecuta la acción pedida después de guardar.
+	 */
+	public static function after_save() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'No tienes permisos.', 'blog-ia-gemini' ) );
+		}
+		$do = isset( $_GET['do'] ) ? sanitize_key( wp_unslash( $_GET['do'] ) ) : '';
+		if ( ! in_array( $do, self::after_save_actions(), true ) ) {
+			wp_die( esc_html__( 'Acción no válida.', 'blog-ia-gemini' ) );
+		}
+		check_admin_referer( 'bia_after_save_' . $do );
+		call_user_func( array( __CLASS__, 'do_' . $do ) );
+	}
+
+	/**
 	 * Botón "Generar ahora".
 	 */
 	public static function generate_now() {
@@ -108,6 +161,13 @@ class BIA_Admin {
 			wp_die( esc_html__( 'No tienes permisos.', 'blog-ia-gemini' ) );
 		}
 		check_admin_referer( 'bia_test_connection' );
+		self::do_test_connection();
+	}
+
+	/**
+	 * Prueba la conexión con la IA de texto (con los ajustes ya guardados).
+	 */
+	private static function do_test_connection() {
 		$result = BIA_AI::test();
 		if ( is_wp_error( $result ) ) {
 			self::back( 'error', $result->get_error_message() );
@@ -124,10 +184,17 @@ class BIA_Admin {
 			wp_die( esc_html__( 'No tienes permisos.', 'blog-ia-gemini' ) );
 		}
 		check_admin_referer( 'bia_autofill' );
+		self::do_autofill();
+	}
+
+	/**
+	 * Lee la web y rellena los ajustes de contenido (con los ajustes ya guardados).
+	 */
+	private static function do_autofill() {
 		if ( function_exists( 'set_time_limit' ) ) {
 			@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		}
-		$url       = isset( $_POST['bia_site_url'] ) ? esc_url_raw( wp_unslash( $_POST['bia_site_url'] ) ) : '';
+		$url       = isset( $_POST['bia_site_url'] ) ? esc_url_raw( wp_unslash( $_POST['bia_site_url'] ) ) : home_url( '/' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- comprobado antes.
 		$suggested = BIA_Site_Analyzer::suggest( $url );
 		if ( is_wp_error( $suggested ) ) {
 			self::back( 'error', $suggested->get_error_message() );
@@ -140,7 +207,7 @@ class BIA_Admin {
 		update_option( 'bia_settings_backup', array_intersect_key( $current, $suggested ), false );
 		BIA_Site_Analyzer::apply( $suggested );
 		BIA_Logger::log( 'info', 'Ajustes de contenido rellenados automáticamente a partir de ' . ( $url ? $url : home_url( '/' ) ) . '.' );
-		self::back( 'success', __( 'He leído la web y he rellenado temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Revísalos, cámbialos si quieres y pulsa "Guardar ajustes".', 'blog-ia-gemini' ) );
+		self::back( 'success', __( 'He leído la web y he rellenado temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen. Revísalos y cámbialos si quieres; después pulsa "Guardar ajustes".', 'blog-ia-gemini' ) );
 	}
 
 	/**
@@ -152,10 +219,17 @@ class BIA_Admin {
 			wp_die( esc_html__( 'No tienes permisos.', 'blog-ia-gemini' ) );
 		}
 		check_admin_referer( 'bia_test_image' );
+		self::do_test_image();
+	}
+
+	/**
+	 * Genera una imagen de prueba (con los ajustes ya guardados).
+	 */
+	private static function do_test_image() {
 		$settings = BIA_Settings::all();
 		$prompt   = 'A bright, modern school library with bookshelves and tables, natural light, photorealistic, no people, no text. ' . $settings['image_style'];
 		if ( ! BIA_Settings::image_uses_ai( $settings ) ) {
-			self::back( 'error', __( 'Para probar, elige primero "Cloudflare Workers AI" o "Google Gemini" en "Imagen destacada" y guarda los ajustes.', 'blog-ia-gemini' ) );
+			self::back( 'error', __( 'Para probar, elige primero "Cloudflare Workers AI" o "Google Gemini" en "Imagen destacada".', 'blog-ia-gemini' ) );
 		}
 		$image    = 'cloudflare' === $settings['image_mode']
 			? BIA_Image::cloudflare_image( $prompt, $settings )
@@ -302,6 +376,8 @@ class BIA_Admin {
 
 			<form method="post" action="options.php">
 				<?php settings_fields( 'bia_settings_group' ); ?>
+				<?php // Botón por defecto al pulsar Intro en un campo: solo guarda (los de prueba van después). ?>
+				<button type="submit" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><?php esc_html_e( 'Guardar ajustes', 'blog-ia-gemini' ); ?></button>
 
 				<!-- 1. IA para los textos -->
 				<div class="bia-section">
@@ -352,7 +428,7 @@ class BIA_Admin {
 						<?php endforeach; ?>
 						<tr>
 							<th scope="row"></th>
-							<td><button type="submit" form="bia-test-connection" class="button"><?php esc_html_e( 'Probar conexión de texto', 'blog-ia-gemini' ); ?></button> <span class="description"><?php esc_html_e( 'Guarda antes los cambios.', 'blog-ia-gemini' ); ?></span></td>
+							<td><button type="submit" name="bia_after_save" value="test_connection" class="button"><?php esc_html_e( 'Guardar y probar conexión', 'blog-ia-gemini' ); ?></button> <span class="description"><?php esc_html_e( 'Guarda la clave y todos los ajustes de la página y comprueba que la IA responde.', 'blog-ia-gemini' ); ?></span></td>
 						</tr>
 					</table>
 				</div>
@@ -436,7 +512,7 @@ class BIA_Admin {
 						</tr>
 						<tr data-image="cloudflare gemini">
 							<th scope="row"></th>
-							<td><button type="submit" form="bia-test-image" class="button"><?php esc_html_e( 'Probar generación de imagen', 'blog-ia-gemini' ); ?></button> <span class="description"><?php esc_html_e( 'Guarda antes los cambios. La imagen de prueba se guarda en la Biblioteca de medios.', 'blog-ia-gemini' ); ?></span></td>
+							<td><button type="submit" name="bia_after_save" value="test_image" class="button"><?php esc_html_e( 'Guardar y probar imagen', 'blog-ia-gemini' ); ?></button> <span class="description"><?php esc_html_e( 'Guarda las claves y todos los ajustes de la página y genera una imagen de prueba en la Biblioteca de medios.', 'blog-ia-gemini' ); ?></span></td>
 						</tr>
 
 						<tr class="bia-sub" data-stock="1"><th colspan="2"><h3><?php esc_html_e( 'Bancos de fotos gratuitas', 'blog-ia-gemini' ); ?></h3><p class="description" style="font-weight:normal"><?php esc_html_e( 'Se prueban en este orden: Pixabay → Openverse → Pexels. Solo se usan los configurados; si uno falla o no encuentra nada, se pasa al siguiente.', 'blog-ia-gemini' ); ?></p></th></tr>
@@ -463,7 +539,7 @@ class BIA_Admin {
 				<div class="bia-section">
 					<h2><?php esc_html_e( '3. Contenido', 'blog-ia-gemini' ); ?></h2>
 					<p class="bia-intro"><?php esc_html_e( 'De qué escribe el blog y cómo. Puedes rellenarlo automáticamente leyendo tu web:', 'blog-ia-gemini' ); ?>
-						<button type="submit" form="bia-autofill" class="button button-small"><?php esc_html_e( 'Leer la web y rellenar', 'blog-ia-gemini' ); ?></button>
+						<button type="submit" name="bia_after_save" value="autofill" class="button button-small" onclick="return confirm('<?php echo esc_js( __( 'Se guardarán los ajustes de la página y la IA leerá tu web para sustituir temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen (podrás deshacerlo). ¿Continuar?', 'blog-ia-gemini' ) ); ?>');"><?php esc_html_e( 'Guardar y leer la web para rellenar', 'blog-ia-gemini' ); ?></button>
 						<?php if ( get_option( 'bia_settings_backup' ) ) : ?>
 							<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=bia_autofill_undo' ), 'bia_autofill_undo' ) ); ?>"><?php esc_html_e( 'Deshacer el último autocompletado', 'blog-ia-gemini' ); ?></a>
 						<?php endif; ?>
@@ -612,20 +688,6 @@ class BIA_Admin {
 				</div>
 
 				<?php submit_button( __( 'Guardar ajustes', 'blog-ia-gemini' ) ); ?>
-			</form>
-
-			<form id="bia-test-connection" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="bia_test_connection" />
-				<?php wp_nonce_field( 'bia_test_connection' ); ?>
-			</form>
-			<form id="bia-test-image" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="bia_test_image" />
-				<?php wp_nonce_field( 'bia_test_image' ); ?>
-			</form>
-			<form id="bia-autofill" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'La IA leerá tu web y sustituirá temática, público, temas, palabras clave, tono, idioma, instrucciones y estilo de imagen (podrás deshacerlo). Los cambios sin guardar de esta página se perderán. ¿Continuar?', 'blog-ia-gemini' ) ); ?>');">
-				<input type="hidden" name="action" value="bia_autofill" />
-				<input type="hidden" name="bia_site_url" value="<?php echo esc_attr( home_url( '/' ) ); ?>" />
-				<?php wp_nonce_field( 'bia_autofill' ); ?>
 			</form>
 
 			<div class="bia-section">
